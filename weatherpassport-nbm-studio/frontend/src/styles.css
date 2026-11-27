@@ -20,3 +20,42 @@
 .graphic-data .stat-panels{margin-top:6px}
 .graphic-footer{margin-top:auto}
 @media(max-width:600px){.graphic{padding:18px 14px}.bar-value{font-size:10px}.bar-axis,.bar-time{font-size:9px}.severity-legend{gap:6px}.severity-legend b,.severity-legend span{font-size:7px}}
+
+/* Broadcast editorial template — WeatherPassport interpretation */
+.graphic{background:#0869C9;border:0;box-shadow:none;aspect-ratio:4/5;padding:5.8% 6%;gap:2.5%;color:#071B33}
+.graphic-brand-banner{background:#fff;min-height:10%;display:flex;align-items:center;justify-content:center;padding:10px 6%;margin-bottom:2%}
+.graphic-brand-banner img{width:68%;max-height:85px;object-fit:contain}
+.graphic-title{font-size:clamp(24px,4.4vw,48px);font-weight:900;color:#fff;letter-spacing:-1px;margin:0 0 1%;line-height:1}
+.graphic-panel{background:#fff;color:#071B33;display:flex;flex-direction:column;flex:1;min-height:0;padding:3.5% 3.5% 2.5%;overflow:hidden}
+.graphic-header{border:0;padding:0 0 2%;display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center}
+.graphic-header small{display:none}
+.panel-headline{font-size:clamp(10px,1.4vw,18px);font-weight:900;letter-spacing:1px;color:#071B33}
+.panel-location{font-size:clamp(8px,1vw,12px);font-weight:800;color:#0869C9;text-align:right}
+.period-label{color:#41638b;font-size:clamp(7px,1vw,11px);font-weight:800;margin-top:2px;letter-spacing:.8px}
+.graphic-data{flex:1;display:flex;min-height:0;justify-content:center;padding:2% 0 0}
+.bar-chart-panel{background:#fff;color:#071B33;display:flex;flex-direction:column;min-height:0}
+.chart-title-row{color:#071B33}
+.chart-title-row strong{font-weight:900;color:#071B33}
+.chart-title-row span{color:#0869C9}
+.bar-chart-panel svg{flex:1;min-height:0}
+.bar-grid{stroke:#d8e1e9;opacity:.9}
+.bar-axis{fill:#24476d}
+.bar-value{fill:#071B33}
+.bar-time{fill:#071B33}
+.severity-legend{border-color:#b6c8d9;color:#071B33}
+.severity-legend b{color:#071B33}
+.severity-legend span{color:#365574}
+.stat-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:2%;margin:0;background:transparent}
+.stat-panels div{background:#fff;border:0;border-bottom:5px solid #FFBD32;padding:4% 5%;color:#071B33}
+.stat-panels small{display:block;color:#0869C9;font-size:clamp(7px,1vw,12px);font-weight:900;letter-spacing:1px}
+.stat-panels b{display:block;font-size:clamp(18px,3vw,36px);font-weight:900;margin-top:4%;color:#071B33;white-space:nowrap}
+.stat-panels sup{font-size:clamp(7px,1vw,12px);color:#0869C9;margin-left:2px}
+.stat-panels span{font-size:clamp(8px,1.1vw,13px);font-weight:700;color:#163b63;display:block;margin-top:3%}
+.graphic-footer{display:flex;justify-content:center;border:0;padding:0;color:#fff;font-size:7px;letter-spacing:.5px}
+.graphic-footer img{display:none}
+.dev-note{bottom:2%;right:6%;color:#FFBD32}
+.preview-placeholder{color:#355574}
+.placeholder-mark{border-color:#c3d5e5;color:#0869C9}
+.preview-placeholder strong{color:#071B33}
+.preview-placeholder span{color:#355574}
+@media(max-width:600px){.graphic{padding:5%;gap:2%}.graphic-brand-banner{min-height:9%;padding:5px}.graphic-brand-banner img{max-height:48px}.graphic-title{font-size:25px}.graphic-panel{padding:3%}.panel-headline{font-size:9px}.panel-location{font-size:7px}.stat-panels{gap:2%}.stat-panels div{padding:4% 3%;border-bottom-width:3px}.stat-panels b{font-size:17px}.stat-panels span{font-size:7px}.graphic-footer{font-size:6px}}
