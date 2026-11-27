@@ -201,7 +201,6 @@ export default function App() {
       <section className="preview-column">
         <div className="preview-header"><div><span className="eyebrow">GRAPHIC PREVIEW</span><h2>{title}</h2></div><span className="canvas-tag">1080 × 1350</span></div>
         <div className="graphic-frame" ref={graphicRef}>
-          <div className="graphic-topline"><span>WEATHERPASSPORT</span><span>TRAVEL WEATHER INSIGHTS</span></div>
           <div className="graphic-title"><div className="eyebrow">HOURLY FORECAST · {forecast?.location?.label?.split(',').slice(0,2).join(',') || location || 'SELECT LOCATION'}</div><h3>{title}</h3><p>{forecast ? `${forecast.forecast_period_hours}-hour outlook · ${forecast.region_label}` : `Forecast overview · ${period}-hour outlook`}</p></div>
           <div className="chart-card">
             <div className="chart-title"><strong>WIND SPEED (MPH)</strong><span>GUSTS & SUSTAINED</span></div>
@@ -216,7 +215,6 @@ export default function App() {
           {!forecast && <div className="graphic-warning">DEMONSTRATION PREVIEW — NOT AN NBM FORECAST</div>}
           {forecast && <div className="graphic-warning live-warning">NOAA NBM FORECAST · INITIALIZED {new Date(forecast.model_cycle_utc).toISOString().slice(0,16).replace('T',' ')} UTC</div>}
           {logo && <div className="graphic-logo"><img src="/weatherpassport-logo.png" alt="WeatherPassport logo"/></div>}
-          <div className="graphic-footer"><span>{forecast ? `SOURCE: NOAA/NCEP NBM V5.1 · ${forecast.region.toUpperCase()}` : 'NBM DATA CONNECTION'}</span><span>WEATHERPASSPORT</span></div>
         </div>
         <div className="preview-status"><span className={`status-dot ${forecast?'':'amber'}`}/>{status}</div>
         {forecast && <div className="data-provenance">
