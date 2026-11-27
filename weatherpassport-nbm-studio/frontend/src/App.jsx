@@ -216,7 +216,7 @@ export default function App() {
           {!forecast && <div className="graphic-warning">DEMONSTRATION PREVIEW — NOT AN NBM FORECAST</div>}
           {forecast && <div className="graphic-warning live-warning">NOAA NBM FORECAST · INITIALIZED {new Date(forecast.model_cycle_utc).toISOString().slice(0,16).replace('T',' ')} UTC</div>}
           {logo && <div className="graphic-logo"><img src="/weatherpassport-logo.png" alt="WeatherPassport logo"/></div>}
-          <div className="graphic-footer"><span>{forecast ? `SOURCE: NOAA/NCEP NBM V5.0 · ${forecast.region.toUpperCase()}` : 'NBM DATA CONNECTION'}</span><span>WEATHERPASSPORT</span></div>
+          <div className="graphic-footer"><span>{forecast ? `SOURCE: NOAA/NCEP NBM V5.1 · ${forecast.region.toUpperCase()}` : 'NBM DATA CONNECTION'}</span><span>WEATHERPASSPORT</span></div>
         </div>
         <div className="preview-status"><span className={`status-dot ${forecast?'':'amber'}`}/>{status}</div>
         {forecast && <div className="data-provenance">
