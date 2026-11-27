@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { Activity, ArrowDownToLine, Cloud, Compass, Eye, Gauge, MapPin, RefreshCw, Wind } from 'lucide-react'
 import { toPng } from 'html-to-image'
+const API_BASE = 'https://weatherpassport-nbm-api.onrender.com'
+
 
 const sample = [
   { t: '2 PM', gust: 38, sustained: 18 }, { t: '3 PM', gust: 39, sustained: 19 },
@@ -68,7 +70,7 @@ export default function App() {
   async function checkBackend() {
     setApiStatus('Checking…')
     try {
-      const r = await fetch('/api/health')
+      const r = await fetch(`${API_BASE}/api/health`)
       const j = await r.json()
       setApiStatus(j.status === 'ok' ? 'Backend online' : 'Backend response received')
     } catch {
@@ -88,7 +90,7 @@ export default function App() {
         period_hours: period,
         cycle
       })
-      const r = await fetch(`/api/nbm/wind?${params.toString()}`)
+      const r = await fetch(`${API_BASE}/api/nbm/wind?${params.toString()}`)
       const j = await r.json()
       if (!r.ok) throw new Error(j.detail || 'NBM request failed.')
       setForecast(j)
