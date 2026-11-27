@@ -193,19 +193,19 @@ def _safe_get(gid: Any, key: str, default: Any = None) -> Any:
 
 
 def _classify_message(gid: Any) -> str | None:
-    short_name = str(_safe_get(gid, "shortName", "")).lower()
-    name = str(_safe_get(gid, "name", "")).lower()
-    parameter_number = _safe_get(gid, "parameterNumber")
-    if parameter_number == 22 or "gust" in short_name or "gust" in name:
+    """Classify only the explicit NBM 10-m wind and gust parameters."""
+    short_name = str(_safe_get(gid, "shortName", "")).strip().lower()
+    name = str(_safe_get(gid, "name", "")).strip().lower()
+    level_type = str(_safe_get(gid, "typeOfLevel", "")).strip().lower()
+    level = _safe_get(gid, "level")
+    # NOMADS filter requested 10 m above ground; validate metadata as well.
+    if level_type not in {"heightaboveground", "height_above_ground"} or level != 10:
+        return None
+    if short_name in {"gust", "10fg"} or "wind gust" in name:
         return "gust"
-    if parameter_number == 1 and "gust" not in name:
-        return "sustained"
-    if short_name in {"wind", "ws", "10si"} or (
-        "wind speed" in name and "gust" not in name
-    ):
+    if short_name in {"wind", "ws", "10si"} or name in {"wind speed", "10 metre wind speed"}:
         return "sustained"
     return None
-
 
 def _extract_point(grib_bytes: bytes, latitude: float, longitude: float) -> dict[str, Any]:
     if not grib_bytes.startswith(b"GRIB"):
