@@ -72,8 +72,8 @@ function ForecastChart({data,metric,metricKey}){
  const max= Math.max(10,...values), min= Math.min(0,...values)
  const top=max+(max-min)*.20
  const legend=legendFor(metricKey)
- const step=Math.max(1,Math.ceil(n/14))
- const width=740,height=410, left=48,right=14,topPad=36,bottom=54
+ const step=Math.max(1,Math.ceil(n/12))
+ const width=900,height=500, left=66,right=8,topPad=24,bottom=68
  const plotH=height-topPad-bottom, plotW=width-left-right
  const slot=plotW/Math.max(1,n), barW=Math.max(5,slot*(isMulti?.72:.78)/(isMulti?data.length:1))
  return <div className="bar-chart-panel">
@@ -83,14 +83,14 @@ function ForecastChart({data,metric,metricKey}){
    {chartSeries.map((series,si)=>series.values.map((v,i)=>{if(v==null)return null;const x=left+i*slot+(isMulti?si*barW:(slot-barW)/2);const h=Math.max(1,(v-min)/(top-min||1)*plotH);const y=topPad+plotH-h;return <g key={series.key+'-'+i}><rect x={x} y={y} width={barW} height={h} fill={colorFor(metricKey,v)} rx="1"/><text x={x+barW/2} y={y-8} textAnchor="middle" className="bar-value">{Math.round(v)}</text></g>}))}
    {data[0]?.times.map((t,i)=>i%step===0&&<text key={i} x={left+i*slot+slot/2} y={height-14} textAnchor="middle" className="bar-time">{t?new Date(t).toLocaleTimeString(undefined,{hour:'numeric',hour12:false}):i}</text>)}
   </svg>
-  <div className="severity-legend">{legend.map(l=><div key={l.name}><i style={{background:l.color}}/><b>{l.name}</b><span>{l.range}</span></div>)}</div>
+
  </div>
 }
 export default function App(){
   const [metricKey,setMetricKey]=useState('wind')
   const [period,setPeriod]=useState('24')
   const [lat,setLat]=useState('37.2781')
-  const [lon,setLon]=useState('-80.0014')
+  const [lon,setLon]=useState('-80.0014')\n  const [cityName,setCityName]=useState('Roanoke, Virginia')
   const [forecast,setForecast]=useState(null)
   const [status,setStatus]=useState('Ready. Load the latest NWS digital forecast XML to build your graphic.')
   const [busy,setBusy]=useState(false)
@@ -142,7 +142,7 @@ export default function App(){
     <div className="workspace">
       <aside className="controls">
         <div className="control-title"><div><small>GRAPHIC CONTROLS</small><h2>Create your graphic</h2></div><Activity/></div>
-        <label>FORECAST POINT</label><div className="coord"><MapPin/><div><input value={lat} onChange={e=>setLat(e.target.value)} aria-label="Latitude"/><input value={lon} onChange={e=>setLon(e.target.value)} aria-label="Longitude"/></div></div><small className="hint">Coordinates · Roanoke defaults · edit for any point</small>
+        <label>FORECAST POINT</label><div className="coord"><MapPin/><div><input value={lat} onChange={e=>setLat(e.target.value)} aria-label="Latitude"/><input value={lon} onChange={e=>setLon(e.target.value)} aria-label="Longitude"/></div></div><small className="hint">Coordinates · edit for any forecast point</small>\n        <label>CITY / TOWN SUBTITLE</label><input className="city-input" value={cityName} onChange={e=>setCityName(e.target.value)} placeholder="Enter city or town name" aria-label="City or town subtitle"/>
         <label>WEATHER STORY</label><div className="metrics">{Object.entries(METRICS).map(([key,m])=>{const Icon=m.icon;return <button key={key} className={metricKey===key?'selected':''} onClick={()=>setMetricKey(key)}><Icon/>{m.label}</button>})}</div>
         <label>FORECAST WINDOW</label><div className="periods">{['12','24','48','72','168'].map(p=><button key={p} className={period===p?'active':''} onClick={()=>setPeriod(p)}>{p==='168'?'7D':p+'H'}</button>)}</div>
         <div className="toggle-line"><div><b>WeatherPassport logo</b><small>Official logo on graphic</small></div><button className={logo?'toggle on':'toggle'} onClick={()=>setLogo(v=>!v)} aria-pressed={logo}><i/></button></div>
@@ -152,9 +152,9 @@ export default function App(){
       </aside>
       <section className="preview"><div className="preview-head"><div><small>LIVE PREVIEW</small><h2>{metric.headline}</h2></div><span>1080 × 1350</span></div>
         <div className="graphic" ref={graphicRef}>
-          <div className="graphic-title">{metric.headline}</div>
+          <div className="graphic-title">{metric.headline}</div>\n          <div className="graphic-city">{cityName}</div>
           <div className="graphic-panel">
-            <div className="graphic-header"><div className="panel-headline">{metric.headline} EACH HOUR</div><div className="panel-location">{forecast?.location?.label||'ROANOKE, VIRGINIA'} · NWS DIGITAL DWML</div><div className="period-label">{period==='168'?'7-DAY':period+'-HOUR'} FORECAST</div></div>
+            <div className="graphic-header"><div className="panel-headline">{metric.headline} EACH HOUR</div><div className="panel-location">{cityName} · NWS DIGITAL DWML</div><div className="period-label">{period==='168'?'7-DAY':period+'-HOUR'} FORECAST</div></div>
             <div className="graphic-data">
               {forecast? <ForecastChart data={data} metric={metric} metricKey={metricKey}/>:<div className="preview-placeholder"><div className="placeholder-mark"><Wind/></div><strong>Forecast graphic preview</strong><span>Load XML forecast data to populate this graphic.</span></div>}
             </div>
