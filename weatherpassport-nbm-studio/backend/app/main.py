@@ -68,6 +68,13 @@ def dwml_forecast(
     for element in root.findall(".//parameters/*"):
         name = element.tag.split("}")[-1]
         attrs = dict(element.attrib)
+        parameter_type = attrs.get("type", "")
+        # DWML repeats element names (temperature, wind-speed); type is the discriminator.
+        series_key = name
+        if name == "temperature" and parameter_type in {"dew point", "wind chill"}:
+            series_key = parameter_type
+        elif name == "wind-speed":
+            series_key = "wind-gust" if parameter_type == "gust" else "wind-speed"
         layout_key = attrs.get("time-layout")
         layout = layouts.get(layout_key, {})
         values = []
@@ -84,7 +91,7 @@ def dwml_forecast(
                 numeric = None
             values.append(numeric)
         if values:
-            series[name] = {
+            series[series_key] = {
                 "attributes": attrs,
                 "times": layout.get("starts", []),
                 "values": values,
