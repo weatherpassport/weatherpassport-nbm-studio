@@ -106,20 +106,22 @@ export default function App() {
 
   async function exportPng() {
     if (!graphicRef.current) return
+    const node = graphicRef.current
+    const savedStyle = node.getAttribute('style') || ''
     try {
-      const dataUrl = await toPng(graphicRef.current, {
+      // Capture the graphic at its actual export dimensions, not its responsive preview size.
+      node.style.width = '1080px'
+      node.style.maxWidth = '1080px'
+      node.style.height = '1350px'
+      node.style.minHeight = '0'
+      node.style.aspectRatio = 'auto'
+      node.style.margin = '0'
+      node.style.boxShadow = 'none'
+      const dataUrl = await toPng(node, {
         cacheBust: true,
         pixelRatio: 1,
         width: 1080,
-        height: 1350,
-        style: {
-          width: '1080px',
-          height: '1350px',
-          maxWidth: '1080px',
-          aspectRatio: '4 / 5',
-          margin: '0',
-          boxShadow: 'none'
-        }
+        height: 1350
       })
       const link = document.createElement('a')
       link.download = `WeatherPassport-${parameter.replaceAll(' ','-')}-${forecast?.region || region}-${new Date().toISOString().slice(0,10)}.png`
@@ -127,9 +129,10 @@ export default function App() {
       link.click()
     } catch (err) {
       setStatus(`PNG export failed: ${err.message}`)
+    } finally {
+      node.setAttribute('style', savedStyle)
     }
   }
-
   const peakGust = forecast?.summary?.peak_gust_mph
   const maxSustained = forecast?.summary?.maximum_sustained_mph
 
