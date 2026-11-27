@@ -8,3 +8,14 @@
 .chart-scroll{overscroll-behavior-x:contain;scrollbar-width:thin}
 .graphic-frame{width:100%;max-width:660px;aspect-ratio:4/5;min-height:0}
 @media(max-width:560px){.graphic-frame{aspect-ratio:4/5;min-height:0}.chart-scroll svg{min-width:520px}}
+
+/* WeatherPassport graphic canvas: tighter composition and larger chart text */
+.graphic-frame{width:100%;max-width:660px;aspect-ratio:4/5;min-height:0;}
+.graphic-frame .chart-card{padding:22px 20px 16px;}
+.graphic-frame .chart-scroll svg{min-width:0;width:100%;}
+.graphic-frame .axis-label{font-size:15px;}
+.graphic-frame .time-label{font-size:17px;font-weight:800;}
+.graphic-frame .peak-label{font-size:20px;font-weight:900;}
+.graphic-frame .stat-row strong{font-size:38px;}
+.graphic-frame .stat-row small{font-size:12px;}
+.graphic-frame .stat-row span{font-size:13px;}
