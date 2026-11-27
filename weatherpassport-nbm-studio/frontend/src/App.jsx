@@ -1,238 +1,148 @@
 import { useMemo, useRef, useState } from 'react'
-import { Activity, ArrowDownToLine, Cloud, Compass, Eye, Gauge, MapPin, RefreshCw, Wind } from 'lucide-react'
+import { ArrowDownToLine, CloudRain, MapPin, RefreshCw, Thermometer, Wind, Droplets, Gauge, Activity } from 'lucide-react'
 import { toPng } from 'html-to-image'
+
 const API_BASE = 'https://weatherpassport-nbm-api.onrender.com'
-const STUDIO_VERSION = '0.3.0'
-
-
-const sample = [
-  { t: '2 PM', gust: 38, sustained: 18 }, { t: '3 PM', gust: 39, sustained: 19 },
-  { t: '4 PM', gust: 40, sustained: 18 }, { t: '5 PM', gust: 41, sustained: 20 },
-  { t: '6 PM', gust: 39, sustained: 19 }, { t: '7 PM', gust: 37, sustained: 18 },
-  { t: '8 PM', gust: 36, sustained: 18 }, { t: '9 PM', gust: 35, sustained: 18 },
-  { t: '10 PM', gust: 34, sustained: 17 }, { t: '11 PM', gust: 32, sustained: 17 },
-  { t: '12 AM', gust: 31, sustained: 16 }, { t: '1 AM', gust: 29, sustained: 15 },
-  { t: '2 AM', gust: 27, sustained: 14 }, { t: '3 AM', gust: 25, sustained: 13 },
-  { t: '4 AM', gust: 23, sustained: 12 }, { t: '5 AM', gust: 22, sustained: 11 }
-]
-
-function WindChart({ data }) {
-  const max = Math.max(50, ...data.map(d => d.gust))
-  const chartH = 250
-  const barW = data.length > 36 ? 12 : data.length > 28 ? 16 : data.length > 18 ? 20 : 26
-  const gap = data.length > 36 ? 4 : data.length > 28 ? 5 : data.length > 18 ? 7 : 9
-  const width = data.length * (barW + gap) + 30
-  const labelEvery = data.length > 36 ? 6 : data.length > 24 ? 4 : data.length > 18 ? 3 : 2
-  return <div className="chart-scroll">
-    <svg viewBox={`0 0 ${width} 320`} role="img" aria-label="Hourly NBM wind gust and sustained wind chart">
-      {[10,20,30,40,50].map(v => {
-        const y = chartH - (v / max) * chartH + 10
-        return <g key={v}><line x1="0" x2={width} y1={y} y2={y} className="gridline"/><text x="0" y={y-5} className="axis-label">{v}</text></g>
+const VERSION = '1.0.0'
+const METRICS = {
+  wind: { label: 'Wind & gusts', headline: 'WIND & GUSTS', icon: Wind, series: ['wind-speed','wind-gust'], units: 'MPH', colors: ['#0869C9','#FFBD32'], convert: v => v },
+  temperature: { label: 'Temperature', headline: 'TEMPERATURE', icon: Thermometer, series: ['temperature'], units: '°F', convert: v => v },
+  dewpoint: { label: 'Dew point', headline: 'DEW POINT', icon: Droplets, series: ['dew point'], units: '°F', convert: v => v },
+  precip: { label: 'Precipitation chance', headline: 'PRECIPITATION', icon: CloudRain, series: ['probability-of-precipitation'], units: '%', convert: v => v },
+  humidity: { label: 'Relative humidity', headline: 'RELATIVE HUMIDITY', icon: Gauge, series: ['humidity'], units: '%', convert: v => v },
+  chill: { label: 'Wind chill', headline: 'WIND CHILL', icon: Activity, series: ['wind-chill'], units: '°F', convert: v => v },
+}
+const labels = {
+  'wind-speed': 'Sustained wind', 'wind-gust': 'Wind gust', temperature: 'Temperature',
+  'dew point': 'Dew point', 'probability-of-precipitation': 'Precipitation chance',
+  humidity: 'Relative humidity', 'wind-chill': 'Wind chill'
+}
+function keyFor(series, candidates) {
+  const keys = Object.keys(series || {})
+  for (const candidate of candidates) {
+    const exact = keys.find(k => k.toLowerCase() === candidate.toLowerCase())
+    if (exact) return exact
+    const partial = keys.find(k => k.toLowerCase().includes(candidate.toLowerCase()))
+    if (partial) return partial
+  }
+  return null
+}
+function formatTime(raw) {
+  if (!raw) return '—'
+  const d = new Date(raw)
+  return d.toLocaleString(undefined,{hour:'numeric',weekday:'short',month:'short',day:'numeric'})
+}
+function chartPath(values, width, height, min, max) {
+  const span = max-min || 1
+  return values.map((v,i)=> {
+    const x = 32 + (i/(Math.max(1,values.length-1)))*(width-48)
+    const y = 18 + height - ((v-min)/span)*height
+    return (i===0?'M':'L')+x.toFixed(1)+' '+y.toFixed(1)
+  }).join(' ')
+}
+function ForecastChart({data,metric}) {
+  const width=700,height=270
+  const valid=data.filter(d=>d.values.some(v=>v!=null))
+  const flat=valid.flatMap(d=>d.values.filter(v=>v!=null))
+  const min=Math.min(0,...flat), max=Math.max(10,...flat)
+  const ticks=5
+  return <div className="chart-box">
+    <div className="chart-top"><strong>{metric.headline} · {metric.units}</strong><span>HOURLY FORECAST</span></div>
+    <svg viewBox={`0 0 ${width} 340`} role="img" aria-label={metric.headline+" hourly forecast"}>
+      {Array.from({length:ticks+1},(_,i)=>{
+        const value=min+(max-min)*i/ticks
+        const y=18+height-(value-min)/(max-min||1)*height
+        return <g key={i}><line x1="32" x2={width-10} y1={y} y2={y} className="gridline"/><text x="25" y={y-5} textAnchor="end" className="axis">{Math.round(value)}</text></g>
       })}
-      {data.map((d,i) => {
-        const x = 24 + i * (barW + gap)
-        const gustH = d.gust / max * chartH
-        const sustainedH = d.sustained / max * chartH
-        return <g key={`${d.t}-${i}`}>
-          <rect x={x} y={chartH + 10 - gustH} width={barW} height={gustH} rx="3" fill="#5FA5E9"/>
-          <rect x={x} y={chartH + 10 - sustainedH} width={barW} height={sustainedH} rx="2" fill="#184782"/>
-          {i % labelEvery === 0 && <text x={x + barW/2} y="286" textAnchor="middle" className="axis-label">{d.t}</text>}
-          {d.gust === Math.max(...data.map(v=>v.gust)) && <text x={x+barW/2} y={chartH + 2 - gustH} textAnchor="middle" className="peak-label">{d.gust}</text>}
-        </g>
+      {data.map((series,s)=>series.values.length>1&&<path key={series.key} d={chartPath(series.values.filter(v=>v!=null),width,height,min,max)} fill="none" stroke={metric.colors?.[s]||'#0869C9'} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/> )}
+      {data[0]?.values.map((v,i)=>{
+        const count=data[0].values.length
+        if(i%Math.max(1,Math.ceil(count/8))!==0) return null
+        const x=32+(i/Math.max(1,count-1))*(width-48)
+        return <text key={i} x={x} y="322" textAnchor="middle" className="time-axis">{data[0].times[i] ? new Date(data[0].times[i]).toLocaleTimeString(undefined,{hour:'numeric'}) : i+'h'}</text>
       })}
     </svg>
+    <div className="chart-legend">{data.map((d,i)=><span key={d.key}><i style={{background:metric.colors?.[i]||'#0869C9'}}/>{labels[d.key]||d.key}</span>)}</div>
   </div>
 }
-
-export default function App() {
-  const [region, setRegion] = useState('auto')
-  const [location, setLocation] = useState('Roanoke, VA')
-  const [parameter, setParameter] = useState('wind')
-  const [period, setPeriod] = useState('24')
-  const [cycle, setCycle] = useState('latest')
-  const [logo, setLogo] = useState(true)
-  const [status, setStatus] = useState('Preview uses illustrative values. Generate a graphic to retrieve live NOAA NBM data.')
-  const [apiStatus, setApiStatus] = useState('Not checked')
-  const [forecast, setForecast] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const graphicRef = useRef(null)
-  const title = parameter === 'wind' ? 'WIND & GUSTS' : parameter.toUpperCase()
-  const displayData = useMemo(() => {
-    if (forecast?.data) {
-      return forecast.data.map(d => ({
-        t: d.local_label || `${d.forecast_hour}H`,
-        gust: d.gust_mph,
-        sustained: d.sustained_mph
-      }))
-    }
-    return sample.slice(0, period === '12' ? 8 : period === '24' ? 16 : 16)
-  }, [forecast, period])
-
-  async function checkBackend() {
-    setApiStatus('Checking…')
-    try {
-      const r = await fetch(`${API_BASE}/api/health`)
-      const j = await r.json()
-      setApiStatus(j.status === 'ok' ? 'Backend online' : 'Backend response received')
-    } catch {
-      setApiStatus('Backend unavailable — start FastAPI on port 8000')
-    }
-  }
-
-  async function requestNbm() {
-    if (parameter !== 'wind') return
-    setLoading(true)
-    setForecast(null)
-    setStatus('Resolving location and checking NOAA NBM file availability…')
-    try {
-      const params = new URLSearchParams({
-        location,
-        region,
-        period_hours: period,
-        cycle
-      })
-      const r = await fetch(`${API_BASE}/api/nbm/wind?${params.toString()}`)
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.detail || 'NBM request failed.')
+export default function App(){
+  const [metricKey,setMetricKey]=useState('wind')
+  const [period,setPeriod]=useState('24')
+  const [lat,setLat]=useState('37.2781')
+  const [lon,setLon]=useState('-80.0014')
+  const [forecast,setForecast]=useState(null)
+  const [status,setStatus]=useState('Ready. Load the latest NWS digital forecast XML to build your graphic.')
+  const [busy,setBusy]=useState(false)
+  const [logo,setLogo]=useState(true)
+  const graphicRef=useRef(null)
+  const metric=METRICS[metricKey]
+  const data=useMemo(()=>{
+    if(!forecast?.series) return []
+    return metric.series.map(candidate=>{
+      const key=keyFor(forecast.series,[candidate])
+      if(!key) return {key:candidate,times:[],values:[]}
+      const item=forecast.series[key]
+      const n=Number(period)
+      return {key,times:item.times.slice(0,n),values:item.values.slice(0,n).map(v=>v==null?null:metric.convert(v))}
+    })
+  },[forecast,metric,period])
+  const summary=useMemo(()=>{
+    const values=data.flatMap(d=>d.values).filter(v=>v!=null)
+    if(!values.length)return null
+    return {max:Math.max(...values),min:Math.min(...values),mean:values.reduce((a,b)=>a+b,0)/values.length}
+  },[data])
+  async function load(){
+    setBusy(true);setForecast(null);setStatus('Retrieving latest NWS digital DWML forecast…')
+    try{
+      const params=new URLSearchParams({lat,lon})
+      const r=await fetch(`${API_BASE}/api/dwml?${params}`)
+      const j=await r.json()
+      if(!r.ok)throw new Error(j.detail||'Forecast request failed')
       setForecast(j)
-      setStatus(`Live NBM data loaded · ${j.region_label} · ${j.time_zone} · cycle ${new Date(j.model_cycle_utc).toISOString().slice(0,16).replace('T',' ')} UTC`)
-      setApiStatus('Live NBM data retrieved')
-    } catch (err) {
-      setStatus(err.message || 'Unable to retrieve NBM data.')
-      setApiStatus('NBM request unsuccessful')
-    } finally {
-      setLoading(false)
-    }
+      const mode=j.product_metadata?.['operational-mode']||''
+      setStatus(`Forecast XML loaded · ${j.location.label} · retrieved ${new Date(j.retrieved_at).toLocaleTimeString()}`)
+      if(mode==='developmental')setStatus(prev=>prev+' · feed metadata: developmental')
+    }catch(e){setStatus(e.message||'Unable to retrieve forecast XML')}
+    finally{setBusy(false)}
   }
-
-  async function exportPng() {
-    if (!graphicRef.current) return
-    const node = graphicRef.current
-    const savedStyle = node.getAttribute('style') || ''
-    try {
-      // Capture the graphic at its actual export dimensions, not its responsive preview size.
-      node.style.width = '1080px'
-      node.style.maxWidth = '1080px'
-      node.style.height = '1350px'
-      node.style.minHeight = '0'
-      node.style.aspectRatio = 'auto'
-      node.style.margin = '0'
-      node.style.boxShadow = 'none'
-      const dataUrl = await toPng(node, {
-        cacheBust: true,
-        pixelRatio: 1,
-        width: 1080,
-        height: 1350
-      })
-      const link = document.createElement('a')
-      link.download = `WeatherPassport-${parameter.replaceAll(' ','-')}-${forecast?.region || region}-${new Date().toISOString().slice(0,10)}.png`
-      link.href = dataUrl
-      link.click()
-    } catch (err) {
-      setStatus(`PNG export failed: ${err.message}`)
-    } finally {
-      node.setAttribute('style', savedStyle)
-    }
+  async function exportGraphic(){
+    if(!graphicRef.current)return
+    const node=graphicRef.current, style=node.getAttribute('style')||''
+    try{
+      node.style.width='1080px';node.style.height='1350px';node.style.maxWidth='1080px';node.style.minHeight='0';node.style.aspectRatio='auto';node.style.margin='0';node.style.boxShadow='none'
+      const image=await toPng(node,{cacheBust:true,pixelRatio:1,width:1080,height:1350})
+      const a=document.createElement('a');a.download=`WeatherPassport-${metricKey}-${forecast?.location?.label?.replace(/[^a-z0-9]+/gi,'-')||'forecast'}-${new Date().toISOString().slice(0,10)}.png`;a.href=image;a.click()
+    }catch(e){setStatus('PNG export issue: '+e.message)}
+    finally{node.setAttribute('style',style)}
   }
-  const peakGust = forecast?.summary?.peak_gust_mph
-  const maxSustained = forecast?.summary?.maximum_sustained_mph
-
-  return <main className="app-shell">
-    <header className="topbar">
-      <div className="brand">
-        <img src="/weatherpassport-logo.png" alt="WeatherPassport" />
-        <div><strong>GRAPHICS STUDIO</strong><span>NBM FORECAST VISUALIZATION</span></div>
-      </div>
-      <div className="top-actions"><span className="status-dot"/> MILESTONE 2 · NOAA DATA ADAPTER</div>
-    </header>
-
-    <section className="intro">
-      <div className="eyebrow">TRAVEL WEATHER INSIGHTS</div>
-      <h1>Turn forecast data<br/><em>into clear decisions.</em></h1>
-      <p>Retrieve NOAA National Blend of Models forecasts and turn them into branded, location-specific weather graphics.</p>
-    </section>
-
+  return <main className="studio">
+    <header className="topbar"><div className="brand"><img src="/weatherpassport-logo.png" alt="WeatherPassport logo"/><div><b>GRAPHICS STUDIO</b><span>DWML FORECAST BUILDER</span></div></div><span className="pill"><i/>NWS XML DATA PIPELINE · v{VERSION}</span></header>
+    <section className="intro"><div className="eyebrow">TRAVEL WEATHER INSIGHTS</div><h1>Forecast data.<br/><em>Clear visual stories.</em></h1><p>Build WeatherPassport-ready forecast graphics from the National Weather Service digital forecast XML feed.</p></section>
     <div className="workspace">
-      <aside className="controls panel">
-        <div className="panel-heading"><div><span className="eyebrow">CONFIGURATION</span><h2>Build a graphic</h2></div><Gauge size={21}/></div>
-
-        <label>NBM GEOGRAPHIC DOMAIN</label>
-        <select value={region} onChange={e=>setRegion(e.target.value)}>
-          <option value="auto">Automatic (based on location)</option>
-          <option value="co">Continental United States</option>
-          <option value="ak">Alaska</option>
-          <option value="hi">Hawaii</option>
-          <option value="pr">Puerto Rico</option>
-          <option value="gu">Guam</option>
-          <option value="oc">Oceanic</option>
-        </select>
-
-        <label>FORECAST LOCATION</label>
-        <div className="input-wrap"><MapPin size={17}/><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="City, ZIP, airport or lat, lon"/></div>
-        <small>Enter a place name or coordinates (latitude, longitude). Geocoding uses OpenStreetMap.</small>
-
-        <label>WEATHER PARAMETER</label>
-        <div className="parameter-grid">
-          <button className="selected" onClick={()=>setParameter('wind')}><Wind/>Wind & gusts</button>
-          <button disabled title="Planned for a later milestone"><Activity/>Temperature <small>SOON</small></button>
-          <button disabled title="Planned for a later milestone"><Cloud/>Precipitation <small>SOON</small></button>
-          <button disabled title="Planned for a later milestone"><Gauge/>Dew point <small>SOON</small></button>
-          <button disabled title="Planned for a later milestone"><Eye/>Visibility <small>SOON</small></button>
-          <button disabled title="Planned for a later milestone"><Cloud/>Snow <small>SOON</small></button>
-        </div>
-
-        <label>FORECAST PERIOD</label>
-        <div className="segmented">
-          {['12','24','48','72'].map(v=><button key={v} className={period===v?'active':''} onClick={()=>{setPeriod(v);setForecast(null)}}>{v}H</button>)}
-        </div>
-
-        <label>NBM INITIALIZATION</label>
-        <select value={cycle} onChange={e=>{setCycle(e.target.value);setForecast(null)}}>
-          <option value="latest">Latest complete available cycle</option>
-          <option value="00">00 UTC</option><option value="06">06 UTC</option>
-          <option value="12">12 UTC</option><option value="18">18 UTC</option>
-        </select>
-
-        <div className="toggle-row"><div><strong>WeatherPassport logo</strong><small>Show official logo in graphic footer</small></div><button aria-pressed={logo} className={`toggle ${logo?'on':''}`} onClick={()=>setLogo(!logo)}><span/></button></div>
-        <div className="format-note"><strong>EXPORT CANVAS</strong><span>1080 × 1350 · Portrait</span></div>
-
-        <button className="primary-btn" onClick={requestNbm} disabled={loading}>
-          <RefreshCw size={17} className={loading?'spin':''}/>{loading?'Retrieving NBM data…':'Generate from live NBM'}
-        </button>
-        <button className="secondary-btn" onClick={checkBackend}>Check application backend <span>{apiStatus}</span></button>
+      <aside className="controls">
+        <div className="control-title"><div><small>GRAPHIC CONTROLS</small><h2>Create your graphic</h2></div><Activity/></div>
+        <label>FORECAST POINT</label><div className="coord"><MapPin/><div><input value={lat} onChange={e=>setLat(e.target.value)} aria-label="Latitude"/><input value={lon} onChange={e=>setLon(e.target.value)} aria-label="Longitude"/></div></div><small className="hint">Coordinates · Roanoke defaults · edit for any point</small>
+        <label>WEATHER STORY</label><div className="metrics">{Object.entries(METRICS).map(([key,m])=>{const Icon=m.icon;return <button key={key} className={metricKey===key?'selected':''} onClick={()=>setMetricKey(key)}><Icon/>{m.label}</button>})}</div>
+        <label>FORECAST WINDOW</label><div className="periods">{['12','24','48','72','168'].map(p=><button key={p} className={period===p?'active':''} onClick={()=>setPeriod(p)}>{p==='168'?'7D':p+'H'}</button>)}</div>
+        <div className="toggle-line"><div><b>WeatherPassport logo</b><small>Official logo on graphic</small></div><button className={logo?'toggle on':'toggle'} onClick={()=>setLogo(v=>!v)} aria-pressed={logo}><i/></button></div>
+        <div className="export-note"><b>EXPORT SIZE</b><span>1080 × 1350 · Portrait PNG</span></div>
+        <button className="primary" disabled={busy} onClick={load}><RefreshCw className={busy?'spin':''}/>{busy?'Loading forecast…':'Load latest NWS forecast'}</button>
+        <p className="status">{status}</p>
       </aside>
-
-      <section className="preview-column">
-        <div className="preview-header"><div><span className="eyebrow">GRAPHIC PREVIEW</span><h2>{title}</h2></div><span className="canvas-tag">1080 × 1350 · v{STUDIO_VERSION}</span></div>
-        <div className="graphic-frame" ref={graphicRef}>
-          <div className="graphic-title"><div className="eyebrow">HOURLY FORECAST · {forecast?.location?.label?.split(',').slice(0,2).join(',') || location || 'SELECT LOCATION'}</div><h3>{title}</h3><p>{forecast ? `${forecast.forecast_period_hours}-hour outlook · ${forecast.region_label}` : `Forecast overview · ${period}-hour outlook`}</p></div>
-          <div className="chart-card">
-            <div className="chart-title"><strong>WIND SPEED (MPH)</strong><span>GUSTS & SUSTAINED</span></div>
-            <div className="legend"><span><i className="gust"/>GUSTS</span><span><i className="sustained"/>SUSTAINED</span></div>
-            <WindChart data={displayData}/>
-            <div className="chart-foot"><span>LOCAL FORECAST TIME</span><span>{forecast ? 'NOAA NBM · CORE GRIB2' : 'ILLUSTRATIVE DATA'}</span></div>
+      <section className="preview"><div className="preview-head"><div><small>LIVE PREVIEW</small><h2>{metric.headline}</h2></div><span>1080 × 1350</span></div>
+        <div className="graphic" ref={graphicRef}>
+          <div className="graphic-header"><small>WEATHERPASSPORT · TRAVEL WEATHER INSIGHTS</small><div className="graphic-title">{metric.headline}</div><div className="place">{forecast?.location?.label||'ROANOKE, VIRGINIA'}</div><div className="period-label">{period==='168'?'7-DAY':period+'-HOUR'} FORECAST · NWS DIGITAL DWML</div></div>
+          <div className="graphic-data">
+            {forecast? <ForecastChart data={data} metric={metric}/>:<div className="preview-placeholder"><div className="placeholder-mark"><Wind/></div><strong>Forecast graphic preview</strong><span>Load XML forecast data to populate this graphic.</span></div>}
+            {summary&&<div className="stat-panels"><div><small>FORECAST MAX</small><b>{summary.max.toFixed(0)}<sup>{metric.units}</sup></b></div><div><small>FORECAST MIN</small><b>{summary.min.toFixed(0)}<sup>{metric.units}</sup></b></div><div><small>AVERAGE</small><b>{summary.mean.toFixed(0)}<sup>{metric.units}</sup></b></div></div>}
           </div>
-          <div className="stat-row">
-            <div><small>PEAK GUST</small><strong>{peakGust == null ? '—' : `${peakGust}`} <sup>MPH</sup></strong><span>{forecast ? `Around ${forecast.summary.peak_gust_time_local}` : 'Awaiting NBM data'}</span></div>
-            <div><small>MAX SUSTAINED</small><strong>{maxSustained == null ? '—' : `${maxSustained}`} <sup>MPH</sup></strong><span>{forecast ? 'Forecast period maximum' : 'Awaiting NBM data'}</span></div>
-          </div>
-          {!forecast && <div className="graphic-warning">DEMONSTRATION PREVIEW — NOT AN NBM FORECAST</div>}
-          {forecast && <div className="graphic-warning live-warning">NOAA NBM FORECAST · INITIALIZED {new Date(forecast.model_cycle_utc).toISOString().slice(0,16).replace('T',' ')} UTC</div>}
-          {logo && <div className="graphic-logo"><img src="/weatherpassport-logo.png" alt="WeatherPassport logo"/></div>}
+          <div className="graphic-footer"><div>{forecast?.retrieved_at? 'NWS FORECAST XML · '+new Date(forecast.retrieved_at).toLocaleString():'PREVIEW · LOAD DATA TO COMPLETE'}</div>{logo&&<img src="/weatherpassport-logo.png" alt="WeatherPassport"/>}</div>
+          {forecast?.product_metadata?.['operational-mode']==='developmental'&&<div className="dev-note">FEED MODE: DEVELOPMENTAL</div>}
         </div>
-        <div className="preview-status"><span className={`status-dot ${forecast?'':'amber'}`}/>{status}</div>
-        {forecast && <div className="data-provenance">
-          <strong>DATA PROVENANCE</strong>
-          <span>Model cycle: {forecast.model_cycle_utc}</span>
-          <span>Nearest NBM grid point: {forecast.grid_point.latitude.toFixed(3)}, {forecast.grid_point.longitude.toFixed(3)} · {forecast.grid_point.distance_km} km from requested point</span>
-          <span>Geocoding: {forecast.geocoder_attribution}</span>
-        </div>}
-        <div className="export-row">
-          <button className="primary-btn" onClick={exportPng}><ArrowDownToLine size={17}/> Export 1080 × 1350 PNG</button>
-        </div>
-        <div className="milestone-card"><Compass/><div><strong>{forecast ? 'Live NBM wind data loaded' : 'Next: validate the live NBM retrieval'}</strong><p>{forecast ? 'The chart and summary values now come from the selected NBM cycle and nearest grid point. Review the model cycle and grid-point distance before publication.' : 'The adapter discovers a complete cycle, requests only 10-m wind and gust fields through NOMADS, decodes GRIB2, and extracts the nearest grid point. The sample chart remains visibly marked until live data is returned.'}</p></div></div>
+        <button className="primary export" onClick={exportGraphic} disabled={!forecast}><ArrowDownToLine/>Export 1080 × 1350 PNG</button>
+        <div className="provenance"><b>DATA SOURCE</b><span>National Weather Service digital DWML forecast XML</span>{forecast&&<><span>Point: {forecast.location.latitude.toFixed(4)}, {forecast.location.longitude.toFixed(4)}</span><span>Feed retrieved: {new Date(forecast.retrieved_at).toLocaleString()}</span><span>Source product mode: {forecast.product_metadata?.['operational-mode']||'not specified'}</span></>}</div>
       </section>
     </div>
-    <footer>WEATHERPASSPORT NBM GRAPHICS STUDIO <span>·</span> VERSION {STUDIO_VERSION} <span>·</span> MILESTONE 2 <span>·</span> CHECK MODEL CYCLE AND GRID-POINT PROVENANCE BEFORE DISSEMINATION</footer>
+    <footer>WEATHERPASSPORT GRAPHICS STUDIO · DWML XML · VERIFY FORECAST VALID TIMES AND SOURCE METADATA BEFORE PUBLICATION</footer>
   </main>
 }
