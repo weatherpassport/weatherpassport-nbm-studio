@@ -66,22 +66,26 @@ function legendFor(metricKey){
  return [{name:'COLD',range:'<32°',color:'#1687E8'},{name:'COOL',range:'32–49°',color:'#8CCDF4'},{name:'MILD',range:'50–69°',color:'#27C66D'},{name:'WARM',range:'70–84°',color:'#FFBD32'},{name:'HOT',range:'85–94°',color:'#FF8A24'},{name:'VERY HOT',range:'≥95°',color:'#F04438'}]
 }
 function ForecastChart({data,metric,metricKey}){
- const n=data[0]?.values.length||0, values=data.flatMap(s=>s.values.filter(v=>v!=null)), peak=values.length?Math.max(...values):null
- const isMulti=data.length>1&&data.some(s=>s.values.some(v=>v!=null))
- const chartSeries=data.filter(s=>s.values.some(v=>v!=null))
- const max= Math.max(10,...values), min= Math.min(0,...values)
- const top=max+(max-min)*.20
- const legend=legendFor(metricKey)
+ const rawCount=data[0]?.values.length||0
+ // Keep approximately two dozen columns across all forecast windows.
+ const stride=rawCount>=168?6:rawCount>=72?3:rawCount>=48?2:1
+ const sampled=data.map(series=>({...series,times:series.times.filter((_,i)=>i%stride===0),values:series.values.filter((_,i)=>i%stride===0)}))
+ const n=sampled[0]?.values.length||0
+ const values=sampled.flatMap(s=>s.values.filter(v=>v!=null))
+ const isMulti=sampled.length>1&&sampled.some(s=>s.values.some(v=>v!=null))
+ const chartSeries=sampled.filter(s=>s.values.some(v=>v!=null))
+ const min=Math.min(0,...values), max=Math.max(1,...values)
+ const top=max*1.10
  const step=Math.max(1,Math.ceil(n/12))
- const width=900,height=500, left=66,right=8,topPad=24,bottom=68
+ const width=900,height=500, left=76,right=8,topPad=20,bottom=76
  const plotH=height-topPad-bottom, plotW=width-left-right
- const slot=plotW/Math.max(1,n), barW=Math.max(1,slot*(isMulti?.88:.84)/(isMulti?data.length:1))
+ const slot=plotW/Math.max(1,n), barW=Math.max(1,slot*(isMulti?.90:.88)/(isMulti?sampled.length:1))
  return <div className="bar-chart-panel">
   <div className="chart-title-row"><strong>{metric.headline} · {metric.units}</strong><span>HOURLY FORECAST</span></div>
   <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={metric.headline+" hourly forecast bar chart"}>
    {Array.from({length:6},(_,i)=>{const val=min+(top-min)*i/5,y=topPad+plotH-(val-min)/(top-min||1)*plotH;return <g key={i}><line x1={left} x2={width-right} y1={y} y2={y} className="bar-grid"/><text x={left-8} y={y+4} textAnchor="end" className="bar-axis">{Math.round(val)}</text></g>})}
    {chartSeries.map((series,si)=>series.values.map((v,i)=>{if(v==null)return null;const x=left+i*slot+(isMulti?si*barW:(slot-barW)/2);const h=Math.max(1,(v-min)/(top-min||1)*plotH);const y=topPad+plotH-h;return <g key={series.key+'-'+i}><rect x={x} y={y} width={barW} height={h} fill={colorFor(metricKey,v)} rx="1"/>{i%step===0&&<text x={x+barW/2} y={y-8} textAnchor="middle" className="bar-value">{Math.round(v)}</text>}</g>}))}
-   {data[0]?.times.map((t,i)=>i%step===0&&<text key={i} x={left+i*slot+slot/2} y={height-14} textAnchor="middle" className="bar-time">{t?new Date(t).toLocaleTimeString(undefined,{hour:'numeric',hour12:false}):i}</text>)}
+   {sampled[0]?.times.map((t,i)=>i%step===0&&<text key={i} x={left+i*slot+slot/2} y={height-14} textAnchor="middle" className="bar-time">{t?new Date(t).toLocaleTimeString(undefined,{hour:'numeric',hour12:false}):i}</text>)}
   </svg>
 
  </div>
