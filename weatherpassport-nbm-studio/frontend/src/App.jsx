@@ -90,7 +90,8 @@ export default function App(){
   const [metricKey,setMetricKey]=useState('wind')
   const [period,setPeriod]=useState('24')
   const [lat,setLat]=useState('37.2781')
-  const [lon,setLon]=useState('-80.0014')\n  const [cityName,setCityName]=useState('Roanoke, Virginia')
+  const [lon,setLon]=useState('-80.0014')
+  const [cityName,setCityName]=useState('Roanoke, Virginia')
   const [forecast,setForecast]=useState(null)
   const [status,setStatus]=useState('Ready. Load the latest NWS digital forecast XML to build your graphic.')
   const [busy,setBusy]=useState(false)
@@ -142,7 +143,8 @@ export default function App(){
     <div className="workspace">
       <aside className="controls">
         <div className="control-title"><div><small>GRAPHIC CONTROLS</small><h2>Create your graphic</h2></div><Activity/></div>
-        <label>FORECAST POINT</label><div className="coord"><MapPin/><div><input value={lat} onChange={e=>setLat(e.target.value)} aria-label="Latitude"/><input value={lon} onChange={e=>setLon(e.target.value)} aria-label="Longitude"/></div></div><small className="hint">Coordinates · edit for any forecast point</small>\n        <label>CITY / TOWN SUBTITLE</label><input className="city-input" value={cityName} onChange={e=>setCityName(e.target.value)} placeholder="Enter city or town name" aria-label="City or town subtitle"/>
+        <label>FORECAST POINT</label><div className="coord"><MapPin/><div><input value={lat} onChange={e=>setLat(e.target.value)} aria-label="Latitude"/><input value={lon} onChange={e=>setLon(e.target.value)} aria-label="Longitude"/></div></div><small className="hint">Coordinates · edit for any forecast point</small>
+        <label>CITY / TOWN SUBTITLE</label><input className="city-input" value={cityName} onChange={e=>setCityName(e.target.value)} placeholder="Enter city or town name" aria-label="City or town subtitle"/>
         <label>WEATHER STORY</label><div className="metrics">{Object.entries(METRICS).map(([key,m])=>{const Icon=m.icon;return <button key={key} className={metricKey===key?'selected':''} onClick={()=>setMetricKey(key)}><Icon/>{m.label}</button>})}</div>
         <label>FORECAST WINDOW</label><div className="periods">{['12','24','48','72','168'].map(p=><button key={p} className={period===p?'active':''} onClick={()=>setPeriod(p)}>{p==='168'?'7D':p+'H'}</button>)}</div>
         <div className="toggle-line"><div><b>WeatherPassport logo</b><small>Official logo on graphic</small></div><button className={logo?'toggle on':'toggle'} onClick={()=>setLogo(v=>!v)} aria-pressed={logo}><i/></button></div>
@@ -152,14 +154,16 @@ export default function App(){
       </aside>
       <section className="preview"><div className="preview-head"><div><small>LIVE PREVIEW</small><h2>{metric.headline}</h2></div><span>1080 × 1350</span></div>
         <div className="graphic" ref={graphicRef}>
-          <div className="graphic-title">{metric.headline}</div>\n          <div className="graphic-city">{cityName}</div>
+          <div className="graphic-title">{metric.headline}</div>
+          <div className="graphic-city">{cityName}</div>
           <div className="graphic-panel">
             <div className="graphic-header"><div className="panel-headline">{metric.headline} EACH HOUR</div><div className="panel-location">{cityName} · NWS DIGITAL DWML</div><div className="period-label">{period==='168'?'7-DAY':period+'-HOUR'} FORECAST</div></div>
             <div className="graphic-data">
               {forecast? <ForecastChart data={data} metric={metric} metricKey={metricKey}/>:<div className="preview-placeholder"><div className="placeholder-mark"><Wind/></div><strong>Forecast graphic preview</strong><span>Load XML forecast data to populate this graphic.</span></div>}
             </div>
           </div>
-          {summary&&<div className="stat-panels"><div><small>FORECAST HIGH</small><b>{summary.max.toFixed(0)}<sup>{metric.units}</sup></b><span>Peak value</span></div><div><small>FORECAST LOW</small><b>{summary.min.toFixed(0)}<sup>{metric.units}</sup></b><span>Lowest value</span></div><div><small>AVERAGE</small><b>{summary.mean.toFixed(0)}<sup>{metric.units}</sup></b><span>Across period</span></div></div>}\n          <div className="graphic-brand-footer"><img src="/weatherpassport-logo.png" alt="WeatherPassport Travel Weather Insights"/></div>
+          {summary&&<div className="stat-panels"><div><small>FORECAST HIGH</small><b>{summary.max.toFixed(0)}<sup>{metric.units}</sup></b><span>Peak value</span></div><div><small>FORECAST LOW</small><b>{summary.min.toFixed(0)}<sup>{metric.units}</sup></b><span>Lowest value</span></div><div><small>AVERAGE</small><b>{summary.mean.toFixed(0)}<sup>{metric.units}</sup></b><span>Across period</span></div></div>}
+          <div className="graphic-brand-footer"><img src="/weatherpassport-logo.png" alt="WeatherPassport Travel Weather Insights"/></div>
           <div className="graphic-footer"><div>{forecast?.retrieved_at? 'NWS FORECAST XML · '+new Date(forecast.retrieved_at).toLocaleString():'PREVIEW · LOAD DATA TO COMPLETE'}</div>{logo&&<img src="/weatherpassport-logo.png" alt="WeatherPassport"/>}</div>
           {forecast?.product_metadata?.['operational-mode']==='developmental'&&<div className="dev-note">FEED MODE: DEVELOPMENTAL</div>}
         </div>
