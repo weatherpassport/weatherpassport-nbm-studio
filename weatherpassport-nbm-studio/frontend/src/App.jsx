@@ -18,10 +18,10 @@ const sample = [
 function WindChart({ data }) {
   const max = Math.max(50, ...data.map(d => d.gust))
   const chartH = 250
-  const barW = data.length > 28 ? 18 : 26
-  const gap = data.length > 28 ? 6 : 9
+  const barW = data.length > 36 ? 12 : data.length > 28 ? 16 : data.length > 18 ? 20 : 26
+  const gap = data.length > 36 ? 4 : data.length > 28 ? 5 : data.length > 18 ? 7 : 9
   const width = data.length * (barW + gap) + 30
-  const labelEvery = data.length > 30 ? 4 : data.length > 18 ? 3 : 2
+  const labelEvery = data.length > 36 ? 6 : data.length > 24 ? 4 : data.length > 18 ? 3 : 2
   return <div className="chart-scroll">
     <svg viewBox={`0 0 ${width} 320`} role="img" aria-label="Hourly NBM wind gust and sustained wind chart">
       {[10,20,30,40,50].map(v => {
@@ -45,7 +45,7 @@ function WindChart({ data }) {
 
 export default function App() {
   const [region, setRegion] = useState('auto')
-  const [location, setLocation] = useState('Charlotte, NC')
+  const [location, setLocation] = useState('Roanoke, VA')
   const [parameter, setParameter] = useState('wind')
   const [period, setPeriod] = useState('24')
   const [cycle, setCycle] = useState('latest')
