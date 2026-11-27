@@ -32,38 +32,59 @@ function formatTime(raw) {
   const d = new Date(raw)
   return d.toLocaleString(undefined,{hour:'numeric',weekday:'short',month:'short',day:'numeric'})
 }
-function chartPath(values, width, height, min, max) {
-  const span = max-min || 1
-  return values.map((v,i)=> {
-    const x = 32 + (i/(Math.max(1,values.length-1)))*(width-48)
-    const y = 18 + height - ((v-min)/span)*height
-    return (i===0?'M':'L')+x.toFixed(1)+' '+y.toFixed(1)
-  }).join(' ')
+function colorFor(metricKey,value){
+  if(metricKey==='wind'){
+    if(value<35)return '#42A8E8'
+    if(value<40)return '#F5C324'
+    if(value<45)return '#FF8A24'
+    if(value<47)return '#F04438'
+    return '#EC168A'
+  }
+  if(metricKey==='precip'){
+    if(value<20)return '#42A8E8';if(value<40)return '#27C66D';if(value<60)return '#F5D329';if(value<80)return '#FF8A24';return '#F04438'
+  }
+  if(metricKey==='humidity'){
+    if(value<30)return '#FFBD32';if(value<60)return '#27C66D';if(value<80)return '#1687E8';return '#0869C9'
+  }
+  if(metricKey==='temperature'||metricKey==='dewpoint'||metricKey==='chill'){
+    if(value<32)return '#1687E8';if(value<50)return '#8CCDF4';if(value<70)return '#27C66D';if(value<85)return '#FFBD32';if(value<95)return '#FF8A24';return '#F04438'
+  }
+  return '#1687E8'
 }
-function ForecastChart({data,metric}) {
-  const width=700,height=270
-  const valid=data.filter(d=>d.values.some(v=>v!=null))
-  const flat=valid.flatMap(d=>d.values.filter(v=>v!=null))
-  const min=Math.min(0,...flat), max=Math.max(10,...flat)
-  const ticks=5
-  return <div className="chart-box">
-    <div className="chart-top"><strong>{metric.headline} · {metric.units}</strong><span>HOURLY FORECAST</span></div>
-    <svg viewBox={`0 0 ${width} 340`} role="img" aria-label={metric.headline+" hourly forecast"}>
-      {Array.from({length:ticks+1},(_,i)=>{
-        const value=min+(max-min)*i/ticks
-        const y=18+height-(value-min)/(max-min||1)*height
-        return <g key={i}><line x1="32" x2={width-10} y1={y} y2={y} className="gridline"/><text x="25" y={y-5} textAnchor="end" className="axis">{Math.round(value)}</text></g>
-      })}
-      {data.map((series,s)=>series.values.length>1&&<path key={series.key} d={chartPath(series.values.filter(v=>v!=null),width,height,min,max)} fill="none" stroke={metric.colors?.[s]||'#0869C9'} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/> )}
-      {data[0]?.values.map((v,i)=>{
-        const count=data[0].values.length
-        if(i%Math.max(1,Math.ceil(count/8))!==0) return null
-        const x=32+(i/Math.max(1,count-1))*(width-48)
-        return <text key={i} x={x} y="322" textAnchor="middle" className="time-axis">{data[0].times[i] ? new Date(data[0].times[i]).toLocaleTimeString(undefined,{hour:'numeric'}) : i+'h'}</text>
-      })}
-    </svg>
-    <div className="chart-legend">{data.map((d,i)=><span key={d.key}><i style={{background:metric.colors?.[i]||'#0869C9'}}/>{labels[d.key]||d.key}</span>)}</div>
-  </div>
+function impactText(metricKey,values){
+  if(!values.length)return 'Hourly forecast values show how conditions evolve through the forecast period.'
+  const peak=Math.max(...values), peakIndex=values.indexOf(peak)
+  if(metricKey==='wind')return `Strongest gusts reach ${peak} mph around ${peakIndex} hours into the forecast. Higher gusts can increase tree damage and power-outage risk.`
+  if(metricKey==='precip')return `Precipitation probability peaks at ${peak}%, indicating the most favorable period for precipitation during this forecast window.`
+  if(metricKey==='humidity')return `Relative humidity peaks at ${peak}%, highlighting the most moisture-rich portion of this forecast.`
+  return `The forecast range is ${Math.min(...values)}° to ${peak}°; the highest value occurs around hour ${peakIndex} of this forecast window.`
+}
+function legendFor(metricKey){
+ if(metricKey==='wind')return [{name:'LOWER',range:'< 35 mph',color:'#42A8E8'},{name:'MODERATE',range:'35–39 mph',color:'#F5C324'},{name:'HIGH',range:'40–44 mph',color:'#FF8A24'},{name:'VERY HIGH',range:'45–46 mph',color:'#F04438'},{name:'HIGHEST',range:'≥ 47 mph',color:'#EC168A'}]
+ if(metricKey==='precip')return [{name:'LOW',range:'<20%',color:'#42A8E8'},{name:'MODERATE',range:'20–39%',color:'#27C66D'},{name:'ELEVATED',range:'40–59%',color:'#F5D329'},{name:'HIGH',range:'60–79%',color:'#FF8A24'},{name:'VERY HIGH',range:'≥80%',color:'#F04438'}]
+ if(metricKey==='humidity')return [{name:'DRY',range:'<30%',color:'#FFBD32'},{name:'COMFORTABLE',range:'30–59%',color:'#27C66D'},{name:'MOIST',range:'60–79%',color:'#1687E8'},{name:'HUMID',range:'≥80%',color:'#0869C9'}]
+ return [{name:'COLD',range:'<32°',color:'#1687E8'},{name:'COOL',range:'32–49°',color:'#8CCDF4'},{name:'MILD',range:'50–69°',color:'#27C66D'},{name:'WARM',range:'70–84°',color:'#FFBD32'},{name:'HOT',range:'85–94°',color:'#FF8A24'},{name:'VERY HOT',range:'≥95°',color:'#F04438'}]
+}
+function ForecastChart({data,metric,metricKey}){
+ const n=data[0]?.values.length||0, values=data.flatMap(s=>s.values.filter(v=>v!=null)), peak=values.length?Math.max(...values):null
+ const isMulti=data.length>1&&data.some(s=>s.values.some(v=>v!=null))
+ const chartSeries=data.filter(s=>s.values.some(v=>v!=null))
+ const max= Math.max(10,...values), min= Math.min(0,...values)
+ const top=max+(max-min)*.20
+ const legend=legendFor(metricKey)
+ const step=Math.max(1,Math.ceil(n/14))
+ const width=740,height=410, left=48,right=14,topPad=36,bottom=54
+ const plotH=height-topPad-bottom, plotW=width-left-right
+ const slot=plotW/Math.max(1,n), barW=Math.max(5,slot*(isMulti?.72:.78)/(isMulti?data.length:1))
+ return <div className="bar-chart-panel">
+  <div className="chart-title-row"><strong>{metric.headline} · {metric.units}</strong><span>HOURLY FORECAST</span></div>
+  <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={metric.headline+" hourly forecast bar chart"}>
+   {Array.from({length:6},(_,i)=>{const val=min+(top-min)*i/5,y=topPad+plotH-(val-min)/(top-min||1)*plotH;return <g key={i}><line x1={left} x2={width-right} y1={y} y2={y} className="bar-grid"/><text x={left-8} y={y+4} textAnchor="end" className="bar-axis">{Math.round(val)}</text></g>})}
+   {chartSeries.map((series,si)=>series.values.map((v,i)=>{if(v==null)return null;const x=left+i*slot+(isMulti?si*barW:(slot-barW)/2);const h=Math.max(1,(v-min)/(top-min||1)*plotH);const y=topPad+plotH-h;return <g key={series.key+'-'+i}><rect x={x} y={y} width={barW} height={h} fill={colorFor(metricKey,v)} rx="1"/><text x={x+barW/2} y={y-8} textAnchor="middle" className="bar-value">{Math.round(v)}</text></g>}))}
+   {data[0]?.times.map((t,i)=>i%step===0&&<text key={i} x={left+i*slot+slot/2} y={height-14} textAnchor="middle" className="bar-time">{t?new Date(t).toLocaleTimeString(undefined,{hour:'numeric',hour12:false}):i}</text>)}
+  </svg>
+  <div className="severity-legend">{legend.map(l=><div key={l.name}><i style={{background:l.color}}/><b>{l.name}</b><span>{l.range}</span></div>)}</div>
+ </div>
 }
 export default function App(){
   const [metricKey,setMetricKey]=useState('wind')
@@ -133,7 +154,7 @@ export default function App(){
         <div className="graphic" ref={graphicRef}>
           <div className="graphic-header"><small>WEATHERPASSPORT · TRAVEL WEATHER INSIGHTS</small><div className="graphic-title">{metric.headline}</div><div className="place">{forecast?.location?.label||'ROANOKE, VIRGINIA'}</div><div className="period-label">{period==='168'?'7-DAY':period+'-HOUR'} FORECAST · NWS DIGITAL DWML</div></div>
           <div className="graphic-data">
-            {forecast? <ForecastChart data={data} metric={metric}/>:<div className="preview-placeholder"><div className="placeholder-mark"><Wind/></div><strong>Forecast graphic preview</strong><span>Load XML forecast data to populate this graphic.</span></div>}
+            {forecast? <ForecastChart data={data} metric={metric} metricKey={metricKey}/>:<div className="preview-placeholder"><div className="placeholder-mark"><Wind/></div><strong>Forecast graphic preview</strong><span>Load XML forecast data to populate this graphic.</span></div>}
             {summary&&<div className="stat-panels"><div><small>FORECAST MAX</small><b>{summary.max.toFixed(0)}<sup>{metric.units}</sup></b></div><div><small>FORECAST MIN</small><b>{summary.min.toFixed(0)}<sup>{metric.units}</sup></b></div><div><small>AVERAGE</small><b>{summary.mean.toFixed(0)}<sup>{metric.units}</sup></b></div></div>}
           </div>
           <div className="graphic-footer"><div>{forecast?.retrieved_at? 'NWS FORECAST XML · '+new Date(forecast.retrieved_at).toLocaleString():'PREVIEW · LOAD DATA TO COMPLETE'}</div>{logo&&<img src="/weatherpassport-logo.png" alt="WeatherPassport"/>}</div>
