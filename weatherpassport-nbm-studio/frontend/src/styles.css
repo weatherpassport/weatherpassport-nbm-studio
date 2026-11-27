@@ -59,3 +59,15 @@
 .preview-placeholder strong{color:#071B33}
 .preview-placeholder span{color:#355574}
 @media(max-width:600px){.graphic{padding:5%;gap:2%}.graphic-brand-banner{min-height:9%;padding:5px}.graphic-brand-banner img{max-height:48px}.graphic-title{font-size:25px}.graphic-panel{padding:3%}.panel-headline{font-size:9px}.panel-location{font-size:7px}.stat-panels{gap:2%}.stat-panels div{padding:4% 3%;border-bottom-width:3px}.stat-panels b{font-size:17px}.stat-panels span{font-size:7px}.graphic-footer{font-size:6px}}
+
+/* Brand correction: WeatherPassport dark-navy graphic with footer logo */
+.graphic{background:linear-gradient(180deg,#071B33 0%,#06172B 100%);padding:5.5% 6% 4%;color:#fff;gap:2%;border:0}
+.graphic-title{color:#fff}
+.graphic-panel{background:#fff;color:#071B33}
+.graphic-brand-footer{margin-top:auto;display:flex;justify-content:center;align-items:center;padding:1.5% 0 0;min-height:5%}
+.graphic-brand-footer img{width:auto;max-width:48%;max-height:44px;object-fit:contain}
+.graphic-brand-banner{display:none}
+.stat-panels div{border-bottom-color:#0869C9}
+.stat-panels small,.stat-panels sup{color:#1687E8}
+.bar-chart-panel .severity-legend{border-color:#c5d5e5}
+@media(max-width:600px){.graphic{padding:5% 5% 3%}.graphic-brand-footer img{max-width:55%;max-height:30px}}
