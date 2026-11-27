@@ -71,3 +71,43 @@
 .stat-panels small,.stat-panels sup{color:#1687E8}
 .bar-chart-panel .severity-legend{border-color:#c5d5e5}
 @media(max-width:600px){.graphic{padding:5% 5% 3%}.graphic-brand-footer img{max-width:55%;max-height:30px}}
+
+/* Minimal full-width forecast chart layout */
+.graphic{max-width:none;width:100%;aspect-ratio:4/5;background:#071B33;padding:3.2% 3.5% 2.5%;gap:1.1%;border:0;box-shadow:none}
+.graphic-title{font-size:clamp(28px,4.2vw,52px);margin:0;line-height:1.02;color:#fff}
+.graphic-city{font-size:clamp(18px,2.4vw,29px);font-weight:800;color:#8CCDF4;letter-spacing:.3px;margin-top:-.3%;margin-bottom:.8%}
+.graphic-panel{background:transparent;color:#fff;display:flex;flex:1;min-height:0;padding:0;overflow:visible}
+.graphic-header{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:end;padding:0 0 1%;border:0}
+.panel-headline{font-size:clamp(13px,1.8vw,21px);color:#fff;letter-spacing:1px}
+.panel-location{font-size:clamp(9px,1.1vw,13px);color:#8CCDF4}
+.period-label{font-size:clamp(9px,1.1vw,13px);color:#b9d7ee;margin-top:0}
+.graphic-data{flex:1;min-height:0;padding:0;display:flex;justify-content:stretch}
+.bar-chart-panel{width:100%;height:100%;background:transparent;color:#fff;display:flex;flex-direction:column;min-height:0}
+.chart-title-row{color:#fff;padding:0 0 3px}
+.chart-title-row strong{color:#fff;font-size:clamp(12px,1.5vw,17px)}
+.chart-title-row span{color:#8CCDF4;font-size:clamp(9px,1vw,12px)}
+.bar-chart-panel svg{width:100%;height:100%;flex:1;min-height:0;display:block;margin:0;overflow:visible}
+.bar-grid{stroke:#54718d;opacity:.55}
+.bar-axis{fill:#fff;font:800 17px Raleway}
+.bar-time{fill:#fff;font:900 17px Raleway}
+.bar-value{fill:#fff;font:900 15px Raleway}
+.severity-legend{display:none!important}
+.graphic-brand-footer{min-height:4%;padding:1% 0 0}
+.graphic-brand-footer img{max-width:38%;max-height:38px}
+.graphic-footer{display:none}
+.city-input{width:100%;background:#071a33;border:1px solid #355779;border-radius:6px;color:#fff;padding:10px 11px;font:600 13px Raleway;outline:none}
+.city-input:focus{border-color:#8CCDF4;box-shadow:0 0 0 2px #8CCDF433}
+.preview-head{margin-bottom:10px}
+.preview{min-width:0}
+@media(max-width:920px){.graphic{max-width:none;width:100%}}
+@media(max-width:600px){
+ .graphic{padding:4% 3.5% 2%;gap:1%}
+ .graphic-title{font-size:28px}
+ .graphic-city{font-size:19px}
+ .panel-headline{font-size:12px}
+ .panel-location,.period-label{font-size:8px}
+ .bar-axis{font-size:15px}
+ .bar-time{font-size:14px}
+ .bar-value{font-size:13px}
+ .graphic-brand-footer img{max-width:45%;max-height:26px}
+}
