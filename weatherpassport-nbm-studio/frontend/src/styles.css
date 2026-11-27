@@ -111,3 +111,6 @@
  .bar-value{font-size:13px}
  .graphic-brand-footer img{max-width:45%;max-height:26px}
 }
+
+/* Stacked wind bar labels: sustained wind base, gust increment cap */
+.bar-segment-value{font:900 14px Raleway;fill:#FFFFFF;paint-order:stroke;stroke:#0869C9;stroke-width:2px;stroke-linejoin:round}
