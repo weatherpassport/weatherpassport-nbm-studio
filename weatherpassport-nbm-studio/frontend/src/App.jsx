@@ -75,12 +75,12 @@ function ForecastChart({data,metric,metricKey}){
  const step=Math.max(1,Math.ceil(n/12))
  const width=900,height=500, left=66,right=8,topPad=24,bottom=68
  const plotH=height-topPad-bottom, plotW=width-left-right
- const slot=plotW/Math.max(1,n), barW=Math.max(5,slot*(isMulti?.72:.78)/(isMulti?data.length:1))
+ const slot=plotW/Math.max(1,n), barW=Math.max(1,slot*(isMulti?.88:.84)/(isMulti?data.length:1))
  return <div className="bar-chart-panel">
   <div className="chart-title-row"><strong>{metric.headline} · {metric.units}</strong><span>HOURLY FORECAST</span></div>
   <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={metric.headline+" hourly forecast bar chart"}>
    {Array.from({length:6},(_,i)=>{const val=min+(top-min)*i/5,y=topPad+plotH-(val-min)/(top-min||1)*plotH;return <g key={i}><line x1={left} x2={width-right} y1={y} y2={y} className="bar-grid"/><text x={left-8} y={y+4} textAnchor="end" className="bar-axis">{Math.round(val)}</text></g>})}
-   {chartSeries.map((series,si)=>series.values.map((v,i)=>{if(v==null)return null;const x=left+i*slot+(isMulti?si*barW:(slot-barW)/2);const h=Math.max(1,(v-min)/(top-min||1)*plotH);const y=topPad+plotH-h;return <g key={series.key+'-'+i}><rect x={x} y={y} width={barW} height={h} fill={colorFor(metricKey,v)} rx="1"/><text x={x+barW/2} y={y-8} textAnchor="middle" className="bar-value">{Math.round(v)}</text></g>}))}
+   {chartSeries.map((series,si)=>series.values.map((v,i)=>{if(v==null)return null;const x=left+i*slot+(isMulti?si*barW:(slot-barW)/2);const h=Math.max(1,(v-min)/(top-min||1)*plotH);const y=topPad+plotH-h;return <g key={series.key+'-'+i}><rect x={x} y={y} width={barW} height={h} fill={colorFor(metricKey,v)} rx="1"/>{i%step===0&&<text x={x+barW/2} y={y-8} textAnchor="middle" className="bar-value">{Math.round(v)}</text>}</g>}))}
    {data[0]?.times.map((t,i)=>i%step===0&&<text key={i} x={left+i*slot+slot/2} y={height-14} textAnchor="middle" className="bar-time">{t?new Date(t).toLocaleTimeString(undefined,{hour:'numeric',hour12:false}):i}</text>)}
   </svg>
 
