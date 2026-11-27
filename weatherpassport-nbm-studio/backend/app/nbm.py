@@ -10,6 +10,7 @@ import math
 import os
 import re
 import threading
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -212,40 +213,44 @@ def _extract_point(grib_bytes: bytes, latitude: float, longitude: float) -> dict
         raise NBMError(f"NOMADS did not return a GRIB2 file. Server response: {excerpt}")
 
     found: dict[str, dict[str, Any]] = {}
-    stream = io.BytesIO(grib_bytes)
-    while True:
-        gid = codes_grib_new_from_file(stream)
-        if gid is None:
-            break
-        try:
-            kind = _classify_message(gid)
-            if not kind:
-                continue
-            level = _safe_get(gid, "level")
-            level_type = str(_safe_get(gid, "typeOfLevel", "")).lower()
-            # NOMADS filter already selects 10 m AGL; check when metadata is present.
-            if level is not None and level_type == "heightaboveground" and int(level) != 10:
-                continue
-            nearest = codes_grib_find_nearest(gid, latitude, longitude)
-            if not nearest:
-                continue
-            point = nearest[0]
-            value = float(point["value"])
-            if not math.isfinite(value) or abs(value) > 1.0e20:
-                continue
-            units = str(_safe_get(gid, "units", ""))
-            found[kind] = {
-                "mph": round(_to_mph(value, units), 1),
-                "raw_value": value,
-                "units": units,
-                "grid_latitude": float(point["lat"]),
-                "grid_longitude": float(point["lon"]),
-                "distance_km": round(float(point.get("distance", 0.0)), 2),
-                "short_name": str(_safe_get(gid, "shortName", "")),
-                "parameter_name": str(_safe_get(gid, "name", "")),
-            }
-        finally:
-            codes_release(gid)
+    # ecCodes file-based decoding requires a real file descriptor; BytesIO lacks fileno().
+    with tempfile.NamedTemporaryFile(suffix=".grib2") as grib_file:
+        grib_file.write(grib_bytes)
+        grib_file.flush()
+        grib_file.seek(0)
+        while True:
+            gid = codes_grib_new_from_file(grib_file)
+            if gid is None:
+                break
+            try:
+                kind = _classify_message(gid)
+                if not kind:
+                    continue
+                level = _safe_get(gid, "level")
+                level_type = str(_safe_get(gid, "typeOfLevel", "")).lower()
+                # NOMADS filter already selects 10 m AGL; check when metadata is present.
+                if level is not None and level_type == "heightaboveground" and int(level) != 10:
+                    continue
+                nearest = codes_grib_find_nearest(gid, latitude, longitude)
+                if not nearest:
+                    continue
+                point = nearest[0]
+                value = float(point["value"])
+                if not math.isfinite(value) or abs(value) > 1.0e20:
+                    continue
+                units = str(_safe_get(gid, "units", ""))
+                found[kind] = {
+                    "mph": round(_to_mph(value, units), 1),
+                    "raw_value": value,
+                    "units": units,
+                    "grid_latitude": float(point["lat"]),
+                    "grid_longitude": float(point["lon"]),
+                    "distance_km": round(float(point.get("distance", 0.0)), 2),
+                    "short_name": str(_safe_get(gid, "shortName", "")),
+                    "parameter_name": str(_safe_get(gid, "name", "")),
+                }
+            finally:
+                codes_release(gid)
 
     if "sustained" not in found or "gust" not in found:
         details = ", ".join(
@@ -256,7 +261,6 @@ def _extract_point(grib_bytes: bytes, latitude: float, longitude: float) -> dict
             f"and gust fields ({details}). Check the NOAA product inventory."
         )
     return found
-
 
 def _download_forecast_hour(
     init: datetime, region: str, forecast_hour: int, lat: float, lon: float
