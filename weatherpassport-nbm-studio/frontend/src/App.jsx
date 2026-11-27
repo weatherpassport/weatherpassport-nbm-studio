@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Activity, ArrowDownToLine, Cloud, Compass, Eye, Gauge, MapPin, RefreshCw, Wind } from 'lucide-react'
 import { toPng } from 'html-to-image'
 const API_BASE = 'https://weatherpassport-nbm-api.onrender.com'
+const STUDIO_VERSION = '0.3.0'
 
 
 const sample = [
@@ -202,7 +203,7 @@ export default function App() {
       </aside>
 
       <section className="preview-column">
-        <div className="preview-header"><div><span className="eyebrow">GRAPHIC PREVIEW</span><h2>{title}</h2></div><span className="canvas-tag">1080 × 1350</span></div>
+        <div className="preview-header"><div><span className="eyebrow">GRAPHIC PREVIEW</span><h2>{title}</h2></div><span className="canvas-tag">1080 × 1350 · v{STUDIO_VERSION}</span></div>
         <div className="graphic-frame" ref={graphicRef}>
           <div className="graphic-title"><div className="eyebrow">HOURLY FORECAST · {forecast?.location?.label?.split(',').slice(0,2).join(',') || location || 'SELECT LOCATION'}</div><h3>{title}</h3><p>{forecast ? `${forecast.forecast_period_hours}-hour outlook · ${forecast.region_label}` : `Forecast overview · ${period}-hour outlook`}</p></div>
           <div className="chart-card">
@@ -232,6 +233,6 @@ export default function App() {
         <div className="milestone-card"><Compass/><div><strong>{forecast ? 'Live NBM wind data loaded' : 'Next: validate the live NBM retrieval'}</strong><p>{forecast ? 'The chart and summary values now come from the selected NBM cycle and nearest grid point. Review the model cycle and grid-point distance before publication.' : 'The adapter discovers a complete cycle, requests only 10-m wind and gust fields through NOMADS, decodes GRIB2, and extracts the nearest grid point. The sample chart remains visibly marked until live data is returned.'}</p></div></div>
       </section>
     </div>
-    <footer>WEATHERPASSPORT NBM GRAPHICS STUDIO <span>·</span> MILESTONE 2 <span>·</span> CHECK MODEL CYCLE AND GRID-POINT PROVENANCE BEFORE DISSEMINATION</footer>
+    <footer>WEATHERPASSPORT NBM GRAPHICS STUDIO <span>·</span> VERSION {STUDIO_VERSION} <span>·</span> MILESTONE 2 <span>·</span> CHECK MODEL CYCLE AND GRID-POINT PROVENANCE BEFORE DISSEMINATION</footer>
   </main>
 }
