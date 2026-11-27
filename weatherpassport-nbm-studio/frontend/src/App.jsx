@@ -152,7 +152,6 @@ export default function App(){
       </aside>
       <section className="preview"><div className="preview-head"><div><small>LIVE PREVIEW</small><h2>{metric.headline}</h2></div><span>1080 × 1350</span></div>
         <div className="graphic" ref={graphicRef}>
-          <div className="graphic-brand-banner"><img src="/weatherpassport-logo.png" alt="WeatherPassport Travel Weather Insights"/></div>
           <div className="graphic-title">{metric.headline}</div>
           <div className="graphic-panel">
             <div className="graphic-header"><div className="panel-headline">{metric.headline} EACH HOUR</div><div className="panel-location">{forecast?.location?.label||'ROANOKE, VIRGINIA'} · NWS DIGITAL DWML</div><div className="period-label">{period==='168'?'7-DAY':period+'-HOUR'} FORECAST</div></div>
@@ -160,7 +159,7 @@ export default function App(){
               {forecast? <ForecastChart data={data} metric={metric} metricKey={metricKey}/>:<div className="preview-placeholder"><div className="placeholder-mark"><Wind/></div><strong>Forecast graphic preview</strong><span>Load XML forecast data to populate this graphic.</span></div>}
             </div>
           </div>
-          {summary&&<div className="stat-panels"><div><small>FORECAST HIGH</small><b>{summary.max.toFixed(0)}<sup>{metric.units}</sup></b><span>Peak value</span></div><div><small>FORECAST LOW</small><b>{summary.min.toFixed(0)}<sup>{metric.units}</sup></b><span>Lowest value</span></div><div><small>AVERAGE</small><b>{summary.mean.toFixed(0)}<sup>{metric.units}</sup></b><span>Across period</span></div></div>}
+          {summary&&<div className="stat-panels"><div><small>FORECAST HIGH</small><b>{summary.max.toFixed(0)}<sup>{metric.units}</sup></b><span>Peak value</span></div><div><small>FORECAST LOW</small><b>{summary.min.toFixed(0)}<sup>{metric.units}</sup></b><span>Lowest value</span></div><div><small>AVERAGE</small><b>{summary.mean.toFixed(0)}<sup>{metric.units}</sup></b><span>Across period</span></div></div>}\n          <div className="graphic-brand-footer"><img src="/weatherpassport-logo.png" alt="WeatherPassport Travel Weather Insights"/></div>
           <div className="graphic-footer"><div>{forecast?.retrieved_at? 'NWS FORECAST XML · '+new Date(forecast.retrieved_at).toLocaleString():'PREVIEW · LOAD DATA TO COMPLETE'}</div>{logo&&<img src="/weatherpassport-logo.png" alt="WeatherPassport"/>}</div>
           {forecast?.product_metadata?.['operational-mode']==='developmental'&&<div className="dev-note">FEED MODE: DEVELOPMENTAL</div>}
         </div>
