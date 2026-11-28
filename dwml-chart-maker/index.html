@@ -74,7 +74,7 @@ function draw(){
  // No weekday ribbon: keep the chart clean and let labels carry the day information.
  // Three compact insight cards, calculated from displayed samples.
  const cardY=1034,cardH=230,cardW=296,gap=16,cardX=[64,392,720];
- const snowMetric=$('metric').value==='snow';const rainMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainMetric)?(points.find(p=>p.unit)?.unit||'inches'):popUnit?'%':'';const fmt=v=>(rainMetric?Number(v).toFixed(2):Math.round(v*10)/10)+(snowMetric||rainMetric?' '+units:popUnit?'%':' mph');
+ const snowMetric=$('metric').value==='snow';const rainSummaryMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainSummaryMetric)?(points.find(p=>p.unit)?.unit||'inches'):popUnit?'%':'';const fmt=v=>(rainSummaryMetric?Number(v).toFixed(2):Math.round(v*10)/10)+(snowMetric||rainSummaryMetric?' '+units:popUnit?'%':' mph');
  const valsMain=points.map(p=>p.value).filter(v=>Number.isFinite(v)&&(!popMetric||v>=20));
  const gustVals=points.map(p=>Number.isFinite(p.gust)?p.gust:p.value).filter(Number.isFinite);
  const peak=Math.max(...gustVals),peakIndex=gustVals.indexOf(peak),peakTime=points[peakIndex]?.time;
