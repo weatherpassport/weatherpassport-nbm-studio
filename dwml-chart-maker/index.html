@@ -8,7 +8,7 @@
 <label>Forecast connection (one-time setup)</label><input id="proxy" placeholder="https://your-worker.workers.dev/fetch"><button class="secondary" id="save">SAVE CONNECTION</button><button id="load">LOAD NWS FORECAST</button>
 <label>Or upload DWML XML</label><input id="file" type="file" accept=".xml,text/xml">
 <div class="note">The hosted chart uses a small Cloudflare Worker to retrieve NWS XML without browser cross-origin errors. The proxy address is saved in this browser.</div><div class="status" id="status">Ready. Default location: Roanoke area.</div>
-<hr><h2>Chart settings</h2><label>Weather parameter</label><select id="metric"><option value="wind">Wind & gust</option><option value="temperature">Temperature</option><option value="dew">Dew point</option><option value="chill">Wind chill</option><option value="pop">Precipitation probability</option><option value="humidity">Relative humidity</option><option value="snow">Snow amount</option></select>
+<hr><h2>Chart settings</h2><label>Weather parameter</label><select id="metric"><option value="wind">Wind & gust</option><option value="temperature">Temperature</option><option value="dew">Dew point</option><option value="chill">Wind chill</option><option value="pop">Precipitation probability</option><option value="humidity">Relative humidity</option><option value="rain">Rainfall amount (QPF)</option><option value="snow">Snow amount</option></select>
 <label>Forecast window</label><select id="period"><option value="12">Next 12 hours</option><option value="24" selected>Next 24 hours</option><option value="48">Next 48 hours</option><option value="72">Next 72 hours</option><option value="168">Next 7 days</option></select>
 <label>Chart title (editable)</label><input id="title" value="WIND & GUST" maxlength="60"><label>Chart location subtitle</label><input id="place" placeholder="Loaded from forecast"><label>Coordinates</label><input id="coords" placeholder="Latitude, longitude"><button class="secondary" id="redraw">UPDATE CHART</button><button id="png">EXPORT 1080 × 1350 PNG</button>
 <div class="note">Eight evenly spaced samples. 12-hour clock and weekday labels beneath every timestamp.</div></section><section class="preview"><canvas id="chart" width="1080" height="1350"></canvas></section></main>
@@ -16,7 +16,7 @@
 const $=id=>document.getElementById(id);let data=null,points=[];const defaultProxy='https://weatherpassport-nws-proxy.weatherpassport.workers.dev/fetch';const saved=localStorage.getItem('wpDwmlProxy')||defaultProxy;$('proxy').value=saved;
 $('save').onclick=()=>{let p=$('proxy').value.trim().replace(/\/$/,'');if(!p.startsWith('https://'))return $('status').textContent='Enter the HTTPS Worker address ending in /fetch.';localStorage.setItem('wpDwmlProxy',p);$('status').textContent='Connection saved.'};
 const lname=e=>e.localName||e.nodeName.split(':').pop(), descendants=(e,n)=>[...e.getElementsByTagName('*')].filter(x=>lname(x)===n), txt=e=>(e?.textContent||'').trim();
-function parse(xml){let doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw Error('Invalid XML');let layouts={};for(let tl of descendants(doc,'time-layout')){let k=txt([...tl.children].find(x=>lname(x)==='layout-key'));layouts[k]=[...tl.children].filter(x=>lname(x)==='start-valid-time').map(x=>new Date(txt(x)))}let params=descendants(doc,'parameters')[0]||doc,series={};for(let n of descendants(params,'temperature')){let t=n.getAttribute('type'),k=t==='hourly'?'temperature':t==='dew point'?'dew':t==='wind chill'?'chill':null;if(k)series[k]=vals(n,layouts)}for(let n of descendants(params,'probability-of-precipitation'))series.pop=vals(n,layouts);for(let n of descendants(params,'relative-humidity'))series.humidity=vals(n,layouts);for(let n of descendants(params,'precipitation')){let typ=(n.getAttribute('type')||'').toLowerCase(),name=lname(n).toLowerCase();if(typ.includes('snow')||name.includes('snow')){let a=vals(n,layouts,n.getAttribute('units')||'in');if(a.length)series.snow=a}}for(let n of descendants(params,'snowfall').concat(descendants(params,'snow-amount'),descendants(params,'snow'))) {let a=vals(n,layouts,n.getAttribute('units')||'in');if(a.length)series.snow=a}if(series.snow)series.snow=series.snow.map(p=>({...p,value:Number.isFinite(p.value)?p.value:null,unit:p.unit||'in'}));for(let n of descendants(params,'wind-speed')){let t=n.getAttribute('type'),k=t==='gust'?'gust':'wind';series[k]=vals(n,layouts,n.getAttribute('units'))}let locationNode=descendants(doc,'location')[0];let area=txt(locationNode&&[...locationNode.children].find(x=>lname(x)==='area-description'))||txt(descendants(doc,'area-description')[0])||'Forecast location';let lat=descendants(doc,'point')[0]?.getAttribute('latitude')||'',lon=descendants(doc,'point')[0]?.getAttribute('longitude')||'';return {series,area,lat,lon}}
+function parse(xml){let doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw Error('Invalid XML');let layouts={};for(let tl of descendants(doc,'time-layout')){let k=txt([...tl.children].find(x=>lname(x)==='layout-key'));layouts[k]=[...tl.children].filter(x=>lname(x)==='start-valid-time').map(x=>new Date(txt(x)))}let params=descendants(doc,'parameters')[0]||doc,series={};for(let n of descendants(params,'temperature')){let t=n.getAttribute('type'),k=t==='hourly'?'temperature':t==='dew point'?'dew':t==='wind chill'?'chill':null;if(k)series[k]=vals(n,layouts)}for(let n of descendants(params,'probability-of-precipitation'))series.pop=vals(n,layouts);for(let n of descendants(params,'hourly-qpf')){let a=vals(n,layouts,n.getAttribute('units')||'in');if(a.length)series.rain=a;}for(let n of descendants(params,'relative-humidity'))series.humidity=vals(n,layouts);for(let n of descendants(params,'precipitation')){let typ=(n.getAttribute('type')||'').toLowerCase(),name=lname(n).toLowerCase();if(typ.includes('snow')||name.includes('snow')){let a=vals(n,layouts,n.getAttribute('units')||'in');if(a.length)series.snow=a}}for(let n of descendants(params,'snowfall').concat(descendants(params,'snow-amount'),descendants(params,'snow'))) {let a=vals(n,layouts,n.getAttribute('units')||'in');if(a.length)series.snow=a}if(series.snow)series.snow=series.snow.map(p=>({...p,value:Number.isFinite(p.value)?p.value:null,unit:p.unit||'in'}));for(let n of descendants(params,'wind-speed')){let t=n.getAttribute('type'),k=t==='gust'?'gust':'wind';series[k]=vals(n,layouts,n.getAttribute('units'))}let locationNode=descendants(doc,'location')[0];let area=txt(locationNode&&[...locationNode.children].find(x=>lname(x)==='area-description'))||txt(descendants(doc,'area-description')[0])||'Forecast location';let lat=descendants(doc,'point')[0]?.getAttribute('latitude')||'',lon=descendants(doc,'point')[0]?.getAttribute('longitude')||'';return {series,area,lat,lon}}
 function vals(n,layouts,unit=''){let times=layouts[n.getAttribute('time-layout')]||[],v=descendants(n,'value').map(x=>txt(x)===''?null:Number(txt(x)));return times.map((time,i)=>({time,value:v[i]??null,unit:n.getAttribute('units')||unit}))}
 function draw(){
  const c=$('chart'),x=c.getContext('2d'),W=1080,H=1350;
@@ -28,20 +28,20 @@ function draw(){
  let title=headline;
  while(x.measureText(title).width>900&&title.length>8){title=title.slice(0,-1)}
  x.fillText(title,64,112);
- x.fillStyle=gold;x.font='700 34px Raleway, Arial';
+ x.fillStyle=gold;x.font='700 34px Montserrat, Arial';
  x.fillText(($('place').value||'FORECAST LOCATION').toUpperCase(),66,163);
- x.fillStyle=pale;x.font='600 25px Raleway, Arial';x.fillText($('coords').value,66,196);
+ x.fillStyle=pale;x.font='600 25px Montserrat, Arial';x.fillText($('coords').value,66,196);
  // Main white chart panel.
  x.fillStyle=white;x.fillRect(64,228,952,780);
- x.fillStyle=navy;x.font='800 32px Raleway, Arial';
+ x.fillStyle=navy;x.font='800 32px Montserrat, Arial';
  x.fillText(($('metric').selectedOptions[0].text+' · '+$('period').selectedOptions[0].text).toUpperCase(),88,274);
- const wind=$('metric').value==='wind';
+ const wind=$('metric').value==='wind';const rainMetric=$('metric').value==='rain';
  if(wind){
-   x.fillStyle=blue;x.fillRect(640,253,20,20);x.fillStyle=navy;x.font='700 25px Raleway, Arial';x.fillText('SUSTAINED',670,271);
+   x.fillStyle=blue;x.fillRect(640,253,20,20);x.fillStyle=navy;x.font='700 25px Montserrat, Arial';x.fillText('SUSTAINED',670,271);
    x.fillStyle=gold;x.fillRect(830,253,20,20);x.fillStyle=navy;x.fillText('GUSTS',860,271);
  }
  if(!points.length){
-   x.fillStyle=navy;x.font='700 34px Raleway, Arial';x.fillText('LOAD AN NWS DIGITAL FORECAST TO BEGIN',88,600);return;
+   x.fillStyle=navy;x.font='700 34px Montserrat, Arial';x.fillText('LOAD AN NWS DIGITAL FORECAST TO BEGIN',88,600);return;
  }
  const vals=points.flatMap(p=>wind?[p.value,p.gust??p.value]:[p.value]).filter(Number.isFinite);
  const popMetric=$('metric').value==='pop';const visibleVals=popMetric?vals.filter(v=>v>=20):vals;const max=Math.max(1,...visibleVals)*1.22,min=0;
@@ -57,25 +57,25 @@ function draw(){
    const gy=bottom-(gust/max)*(bottom-top);
    if(!suppress){x.fillStyle=blue;x.fillRect(xx-barW/2,sy,barW,bottom-sy);
    if(wind&&gust>p.value){x.fillStyle=gold;x.fillRect(xx-barW/2,gy,barW,sy-gy)}
-   x.textAlign='center';x.fillStyle=navy;x.font='900 35px Raleway, Arial';
+   x.textAlign='center';x.fillStyle=navy;x.font='900 35px Montserrat, Arial';
    const shown=popMetric?Math.round(p.value/10)*10:Math.round(wind&&Number.isFinite(p.gust)?gust:p.value);
-   x.fillText(popMetric?shown+'%':String(shown),xx,Math.max(top+29,gy-12));}
-   if(!suppress&&wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
-   x.fillStyle=navy;x.font='800 28px Raleway, Arial';
+   x.fillText(popMetric?shown+'%':rainMetric?p.value.toFixed(2)+' in':String(shown),xx,Math.max(top+29,gy-12));}
+   if(!suppress&&wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Montserrat, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
+   x.fillStyle=navy;x.font='800 28px Montserrat, Arial';
    if(isSevenDay){
-     x.fillStyle=navy;x.font='900 27px Raleway, Arial';
+     x.fillStyle=navy;x.font='900 27px Montserrat, Arial';
      x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,856);
    }else{
-     x.fillStyle=navy;x.font='800 23px Raleway, Arial';
+     x.fillStyle=navy;x.font='800 23px Montserrat, Arial';
      x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,850);
-     x.fillStyle=blue;x.font='900 29px Raleway, Arial';
+     x.fillStyle=blue;x.font='900 29px Montserrat, Arial';
      x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,888);
    }
  });
  // No weekday ribbon: keep the chart clean and let labels carry the day information.
  // Three compact insight cards, calculated from displayed samples.
  const cardY=1034,cardH=230,cardW=296,gap=16,cardX=[64,392,720];
- const snowMetric=$('metric').value==='snow';const popUnit=$('metric').value==='pop';const units=snowMetric?(points.find(p=>p.unit)?.unit||'inches'):popUnit?'%':'';const fmt=v=>Math.round(v*10)/10+(snowMetric?' '+units:popUnit?'%':' mph');
+ const snowMetric=$('metric').value==='snow';const rainMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainMetric)?(points.find(p=>p.unit)?.unit||'inches'):popUnit?'%':'';const fmt=v=>(rainMetric?Number(v).toFixed(2):Math.round(v*10)/10)+(snowMetric||rainMetric?' '+units:popUnit?'%':' mph');
  const valsMain=points.map(p=>p.value).filter(v=>Number.isFinite(v)&&(!popMetric||v>=20));
  const gustVals=points.map(p=>Number.isFinite(p.gust)?p.gust:p.value).filter(Number.isFinite);
  const peak=Math.max(...gustVals),peakIndex=gustVals.indexOf(peak),peakTime=points[peakIndex]?.time;
@@ -84,6 +84,10 @@ function draw(){
    {label:'PEAK GUST',value:fmt(peak),sub:peakTime?'Around '+peakTime.toLocaleTimeString('en-US',{hour:'numeric'}):'Highest forecast gust'},
    {label:'SUSTAINED WIND',value:fmt(Math.max(...valsMain)),sub:'Highest sustained wind'},
    {label:'AVERAGE WIND',value:fmt(avg),sub:'Across selected samples'}
+  ]:rainMetric?[
+   {label:'PEAK HOURLY QPF',value:fmt(Math.max(...valsMain)),sub:'Highest hourly amount'},
+   {label:'LOWEST HOURLY QPF',value:fmt(Math.min(...valsMain)),sub:'Lowest hourly amount'},
+   {label:'SAMPLED QPF',value:fmt(valsMain.reduce((a,b)=>a+b,0)),sub:'Sum of displayed samples'}
  ]:snowMetric?[
    {label:'MAX SNOW',value:fmt(Math.max(...valsMain)),sub:'Forecast amount'},
    {label:'MIN SNOW',value:fmt(Math.min(...valsMain)),sub:'Forecast amount'},
@@ -93,12 +97,12 @@ function draw(){
    {label:'LOWEST',value:fmt(Math.min(...valsMain)),sub:$('metric').selectedOptions[0].text},
    {label:'AVERAGE',value:fmt(avg),sub:'Across selected samples'}
  ];
- metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 25px Raleway, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 52px Raleway, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 23px Raleway, Arial';if(m.sub && m.sub!=='Across selected samples') x.fillText(m.sub,bx+20,cardY+148)});
- x.textAlign='left';x.fillStyle=pale;x.font='600 22px Raleway, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
- x.textAlign='right';x.fillStyle=white;x.font='800 24px Raleway, Arial';x.fillText('WEATHERPASSPORT',1012,1310);
+ metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 25px Montserrat, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 52px Montserrat, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 23px Montserrat, Arial';if(m.sub && m.sub!=='Across selected samples') x.fillText(m.sub,bx+20,cardY+148)});
+ x.textAlign='left';x.fillStyle=pale;x.font='600 22px Montserrat, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
+ x.textAlign='right';x.fillStyle=white;x.font='800 24px Montserrat, Arial';x.fillText('WEATHERPASSPORT',1012,1310);
 }
-function redraw(){if(!data)throw Error('Load a forecast first');let m=$('metric').value,arr=data.series[m]||[];if(!arr.length)throw Error(m==='snow'?'No usable snowfall values were found in this XML feed. The NWS feed may encode snow under a different element or time layout.':'This feed does not include '+m+'.');let now=Date.now(),end=now+Number($('period').value)*3600000;arr=arr.filter(p=>p.time>=now&&p.time<=end&&Number.isFinite(p.value));if(arr.length<2)throw Error('Not enough forecast samples in this window.');let gust=data.series.gust||[];points=Array.from({length:8},(_,i)=>{let p=arr[Math.round(i*(arr.length-1)/7)];let g=gust.find(q=>+q.time===+p.time);return {...p,gust:g?.value}});draw()}
-function productTitle(){const titles={wind:'WIND & GUST',temperature:'TEMPERATURE',dew:'DEW POINT',chill:'WIND CHILL',pop:'PRECIPITATION PROBABILITY',humidity:'RELATIVE HUMIDITY',snow:'SNOWFALL'};return titles[$('metric').value]||$('metric').selectedOptions[0].text.toUpperCase()}
+function redraw(){if(!data)throw Error('Load a forecast first');let m=$('metric').value,arr=data.series[m]||[];if(!arr.length)throw Error(m==='snow'?'No usable snowfall values were found in this XML feed. The NWS feed may encode snow under a different element or time layout.':m==='rain'?'This XML feed does not include hourly QPF (liquid-equivalent precipitation amount).':'This feed does not include '+m+'.');let now=Date.now(),end=now+Number($('period').value)*3600000;arr=arr.filter(p=>p.time>=now&&p.time<=end&&Number.isFinite(p.value));if(arr.length<2)throw Error('Not enough forecast samples in this window.');let gust=data.series.gust||[];points=Array.from({length:8},(_,i)=>{let p=arr[Math.round(i*(arr.length-1)/7)];let g=gust.find(q=>+q.time===+p.time);return {...p,gust:g?.value}});draw()}
+function productTitle(){const titles={wind:'WIND & GUST',temperature:'TEMPERATURE',dew:'DEW POINT',chill:'WIND CHILL',pop:'PRECIPITATION PROBABILITY',humidity:'RELATIVE HUMIDITY',rain:'RAINFALL AMOUNT (QPF)',snow:'SNOWFALL'};return titles[$('metric').value]||$('metric').selectedOptions[0].text.toUpperCase()}
 async function loadXml(xml){data=parse(xml);$('place').value=data.area;$('title').value=productTitle();$('coords').value=data.lat&&data.lon?data.lat+', '+data.lon:'';redraw();$('status').textContent='Loaded '+data.area+'.'}
 $('load').onclick=async()=>{let p=$('proxy').value.trim().replace(/\/$/,''),u=$('url').value.trim();try{if(!p)throw Error('Set and save the Forecast connection address first.');$('status').textContent='Requesting NWS feed…';let r=await fetch(p+'?url='+encodeURIComponent(u));if(!r.ok)throw Error('Forecast service HTTP '+r.status);await loadXml(await r.text())}catch(e){$('status').textContent='Could not load forecast: '+e.message}};
 $('file').onchange=async e=>{if(e.target.files[0])try{await loadXml(await e.target.files[0].text())}catch(err){$('status').textContent=err.message}};
