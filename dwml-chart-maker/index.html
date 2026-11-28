@@ -10,7 +10,7 @@
 <div class="note">The hosted chart uses the WeatherPassport forecast service to retrieve NWS XML without browser cross-origin errors. The service address is built into the app.</div><div class="status" id="status">Ready. Default location: Roanoke area.</div>
 <hr><h2>Chart settings</h2><label>Weather parameter</label><select id="metric"><option value="wind">Wind & gust</option><option value="temperature">Temperature</option><option value="dew">Dew point</option><option value="chill">Wind chill</option><option value="pop">Precipitation probability</option><option value="humidity">Relative humidity</option><option value="rain">Rainfall amount (QPF)</option><option value="snow">Snow amount</option></select>
 <label>Forecast window</label><select id="period"><option value="12">Next 12 hours</option><option value="24" selected>Next 24 hours</option><option value="48">Next 48 hours</option><option value="72">Next 72 hours</option><option value="168">Next 7 days</option></select>
-<label>Chart title (editable)</label><input id="title" value="WIND & GUST" maxlength="60"><label>Chart location subtitle</label><input id="place" placeholder="Loaded from forecast"><label>Coordinates</label><input id="coords" placeholder="Latitude, longitude"><button class="secondary" id="redraw">UPDATE CHART</button><button id="png">EXPORT 1080 × 1350 PNG</button>
+<label>Chart title (editable)</label><input id="title" value="WIND & GUST" maxlength="60"><label>City, State or forecast location</label><input id="place" placeholder="Loaded from forecast"><button class="secondary" id="redraw">UPDATE CHART</button><button id="png">EXPORT 1080 × 1350 PNG</button>
 <div class="note">Eight evenly spaced samples. 12-hour clock and weekday labels beneath every timestamp.</div></section><section class="preview"><canvas id="chart" width="1080" height="1350"></canvas></section></main>
 <script>
 const $=id=>document.getElementById(id);let data=null,points=[];const FORECAST_PROXY='https://weatherpassport-nws-proxy.weatherpassport.workers.dev/fetch';
@@ -27,9 +27,7 @@ function draw(){
  let headlineSize=79;x.font=`900 ${headlineSize}px Montserrat, Arial`;
  while(x.measureText(headline).width>950&&headlineSize>42){headlineSize-=2;x.font=`900 ${headlineSize}px Montserrat, Arial`}
  x.fillText(headline,64,112);
- x.fillStyle=gold;x.font='700 34px Montserrat, Arial';
- x.fillText(($('place').value||'FORECAST LOCATION').toUpperCase(),66,163);
- x.fillStyle=pale;x.font='600 25px Montserrat, Arial';x.fillText($('coords').value,66,196);
+ x.fillStyle=gold;const locationLabel='FORECAST LOCATION: '+($('place').value||'CITY, STATE OR LOCATION').toUpperCase();let locationSize=34;x.font=`700 ${locationSize}px Montserrat, Arial`;while(x.measureText(locationLabel).width>950&&locationSize>22){locationSize--;x.font=`700 ${locationSize}px Montserrat, Arial`}x.fillText(locationLabel,66,163);
  // Main white chart panel.
  x.fillStyle=white;x.fillRect(64,228,952,780);
  x.fillStyle=navy;x.font='800 32px Montserrat, Arial';
@@ -58,7 +56,7 @@ function draw(){
    if(wind&&gust>p.value){x.fillStyle=gold;x.fillRect(xx-barW/2,gy,barW,sy-gy)}
    x.textAlign='center';x.fillStyle=navy;
    const shown=popMetric?Math.round(p.value/10)*10:Math.round(wind&&Number.isFinite(p.gust)?gust:p.value);
-   const valueLabel=popMetric?shown+'%':rainMetric?p.value.toFixed(2)+' in':String(shown);
+   const inchUnit=(p.unit||'in').toLowerCase();const inchMark=(inchUnit==='in'||inchUnit==='inch'||inchUnit==='inches')?'″':' '+(p.unit||'');const valueLabel=popMetric?shown+'%':(rainMetric||$('metric').value==='snow')?Number(p.value).toFixed(2)+inchMark:String(shown);
    let valueSize=rainMetric?25:35;x.font=`900 ${valueSize}px Montserrat, Arial`;
    while(x.measureText(valueLabel).width>step-12&&valueSize>18){valueSize-=1;x.font=`900 ${valueSize}px Montserrat, Arial`}
    x.fillText(valueLabel,xx,Math.max(top+29,gy-12));}
@@ -75,9 +73,9 @@ function draw(){
    }
  });
  // No weekday ribbon: keep the chart clean and let labels carry the day information.
- // Three compact insight cards, calculated from displayed samples.
- const cardY=1034,cardH=230,cardW=296,gap=16,cardX=[64,392,720];
- const snowMetric=$('metric').value==='snow';const rainSummaryMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainSummaryMetric)?(points.find(p=>p.unit)?.unit||'in'):popUnit?'%':'';const compactUnits=(snowMetric||rainSummaryMetric)?(units==='inches'||units==='inch'?'in':units):units;const fmt=v=>(rainSummaryMetric?Number(v).toFixed(2):Math.round(v*10)/10)+(snowMetric||rainSummaryMetric?' '+compactUnits:popUnit?'%':' mph');
+ // Two wide insight cards; omit averages and totals to keep the graphic uncluttered.
+ const cardY=1034,cardH=230,cardW=468,gap=16,cardX=[64,548];
+ const snowMetric=$('metric').value==='snow';const rainSummaryMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainSummaryMetric)?(points.find(p=>p.unit)?.unit||'in'):popUnit?'%':'';const compactUnits=(snowMetric||rainSummaryMetric)?((units==='inches'||units==='inch'||units==='in')?'″':units):units;const fmt=v=>(rainSummaryMetric||snowMetric?Number(v).toFixed(2):Math.round(v*10)/10)+(snowMetric||rainSummaryMetric?compactUnits:popUnit?'%':' mph');
  const valsMain=points.map(p=>p.value).filter(v=>Number.isFinite(v)&&(!popMetric||v>=20));
  const gustVals=points.map(p=>Number.isFinite(p.gust)?p.gust:p.value).filter(Number.isFinite);
  const peak=Math.max(...gustVals),peakIndex=gustVals.indexOf(peak),peakTime=points[peakIndex]?.time;
@@ -85,19 +83,15 @@ function draw(){
  const metrics=wind?[
    {label:'PEAK GUST',value:fmt(peak),sub:peakTime?'Around '+peakTime.toLocaleTimeString('en-US',{hour:'numeric'}):'Highest forecast gust'},
    {label:'SUSTAINED WIND',value:fmt(Math.max(...valsMain)),sub:'Highest sustained wind'},
-   {label:'AVERAGE WIND',value:fmt(avg),sub:'Across selected samples'}
   ]:rainMetric?[
    {label:'PEAK HOURLY QPF',value:fmt(Math.max(...valsMain)),sub:'Highest hourly amount'},
    {label:'LOWEST HOURLY QPF',value:fmt(Math.min(...valsMain)),sub:'Lowest hourly amount'},
-   {label:'SAMPLED QPF',value:fmt(valsMain.reduce((a,b)=>a+b,0)),sub:'Sum of displayed samples'}
  ]:snowMetric?[
    {label:'MAX SNOW',value:fmt(Math.max(...valsMain)),sub:'Forecast amount'},
    {label:'MIN SNOW',value:fmt(Math.min(...valsMain)),sub:'Forecast amount'},
-   {label:'TOTAL SNOW',value:fmt(valsMain.reduce((a,b)=>a+b,0)),sub:'Across selected samples'}
  ]:[
    {label:'HIGHEST',value:fmt(Math.max(...valsMain)),sub:$('metric').selectedOptions[0].text},
    {label:'LOWEST',value:fmt(Math.min(...valsMain)),sub:$('metric').selectedOptions[0].text},
-   {label:'AVERAGE',value:fmt(avg),sub:'Across selected samples'}
  ];
  metrics.forEach((m,i)=>{const bx=cardX[i],innerW=cardW-40;x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.save();x.beginPath();x.rect(bx+16,cardY+8,cardW-32,cardH-16);x.clip();x.textAlign='left';x.fillStyle=blue;let labelSize=25;x.font=`800 ${labelSize}px Montserrat, Arial`;while(x.measureText(m.label).width>innerW&&labelSize>16){labelSize--;x.font=`800 ${labelSize}px Montserrat, Arial`}x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;let valueSize=52;x.font=`900 ${valueSize}px Montserrat, Arial`;while(x.measureText(m.value).width>innerW&&valueSize>28){valueSize--;x.font=`900 ${valueSize}px Montserrat, Arial`}x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;let subSize=21;x.font=`600 ${subSize}px Montserrat, Arial`;while(m.sub&&x.measureText(m.sub).width>innerW&&subSize>15){subSize--;x.font=`600 ${subSize}px Montserrat, Arial`}if(m.sub&&m.sub!=='Across selected samples')x.fillText(m.sub,bx+20,cardY+148);x.restore()});
  x.textAlign='left';x.fillStyle=pale;x.font='600 17px Montserrat, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
@@ -105,7 +99,7 @@ function draw(){
 }
 function redraw(){if(!data)throw Error('Load a forecast first');let m=$('metric').value,arr=data.series[m]||[];if(!arr.length)throw Error(m==='snow'?'No usable snowfall values were found in this XML feed. The NWS feed may encode snow under a different element or time layout.':m==='rain'?'This XML feed does not include hourly QPF (liquid-equivalent precipitation amount).':'This feed does not include '+m+'.');let now=Date.now(),end=now+Number($('period').value)*3600000;arr=arr.filter(p=>p.time>=now&&p.time<=end&&Number.isFinite(p.value));if(arr.length<2)throw Error('Not enough forecast samples in this window.');let gust=data.series.gust||[];points=Array.from({length:8},(_,i)=>{let p=arr[Math.round(i*(arr.length-1)/7)];let g=gust.find(q=>+q.time===+p.time);return {...p,gust:g?.value}});draw()}
 function productTitle(){const titles={wind:'WIND & GUST',temperature:'TEMPERATURE',dew:'DEW POINT',chill:'WIND CHILL',pop:'PRECIPITATION PROBABILITY',humidity:'RELATIVE HUMIDITY',rain:'RAINFALL AMOUNT (QPF)',snow:'SNOWFALL'};return titles[$('metric').value]||$('metric').selectedOptions[0].text.toUpperCase()}
-async function loadXml(xml){data=parse(xml);$('place').value=data.area;$('title').value=productTitle();$('coords').value=data.lat&&data.lon?data.lat+', '+data.lon:'';redraw();$('status').textContent='Loaded '+data.area+'.'}
+async function loadXml(xml){data=parse(xml);$('place').value=data.area;$('title').value=productTitle();redraw();$('status').textContent='Loaded '+data.area+'.'}
 $('load').onclick=async()=>{let u=$('url').value.trim();try{$('status').textContent='Requesting NWS feed…';let r=await fetch(FORECAST_PROXY+'?url='+encodeURIComponent(u));if(!r.ok)throw Error('Forecast service HTTP '+r.status);await loadXml(await r.text())}catch(e){$('status').textContent='Could not load forecast: '+e.message}};
 $('file').onchange=async e=>{if(e.target.files[0])try{await loadXml(await e.target.files[0].text())}catch(err){$('status').textContent=err.message}};
 $('redraw').onclick=()=>{try{redraw();$('status').textContent='Chart updated.'}catch(e){$('status').textContent=e.message}};$('metric').onchange=()=>{$('title').value=productTitle();try{redraw()}catch(e){$('status').textContent=e.message}};$('period').onchange=()=>{try{redraw()}catch(e){$('status').textContent=e.message}};
