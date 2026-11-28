@@ -108,4 +108,6 @@ $('file').onchange=async e=>{if(e.target.files[0])try{await loadXml(await e.targ
 $('redraw').onclick=()=>{try{redraw();$('status').textContent='Chart updated.'}catch(e){$('status').textContent=e.message}};$('metric').onchange=()=>{$('title').value=productTitle();try{redraw()}catch(e){$('status').textContent=e.message}};$('period').onchange=()=>{try{redraw()}catch(e){$('status').textContent=e.message}};
 $('png').onclick=()=>{draw();let a=document.createElement('a');a.download='WeatherPassport-Forecast-Chart.png';a.href=$('chart').toDataURL('image/png');a.click()};draw();
 document.fonts&&document.fonts.ready.then(draw);
+// Automatically retrieve the default Roanoke forecast when the chart maker opens.
+window.addEventListener('load',()=>{ $('load').click(); });
 </script></body></html>
