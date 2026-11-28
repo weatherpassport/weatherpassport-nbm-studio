@@ -61,7 +61,7 @@ function draw(){
    x.fillStyle=navy;x.font='800 28px Raleway, Arial';
    if(isSevenDay){
      x.fillStyle=navy;x.font='900 27px Raleway, Arial';
-     x.fillText(p.time.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),xx,856);
+     x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,856);
    }else{
      x.fillStyle=navy;x.font='800 23px Raleway, Arial';
      x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,850);
@@ -86,7 +86,7 @@ function draw(){
    {label:'LOWEST',value:String(Math.round(Math.min(...valsMain))),sub:$('metric').selectedOptions[0].text},
    {label:'AVERAGE',value:String(Math.round(avg)),sub:'Across selected samples'}
  ];
- metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 25px Raleway, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 52px Raleway, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 23px Raleway, Arial';x.fillText(m.sub,bx+20,cardY+148)});
+ metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 25px Raleway, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 52px Raleway, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 23px Raleway, Arial';if(m.sub && m.sub!=='Across selected samples') x.fillText(m.sub,bx+20,cardY+148)});
  x.textAlign='left';x.fillStyle=pale;x.font='600 22px Raleway, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
  x.textAlign='right';x.fillStyle=white;x.font='800 24px Raleway, Arial';x.fillText('WEATHERPASSPORT',1012,1310);
 }
