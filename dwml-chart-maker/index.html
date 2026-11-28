@@ -51,7 +51,8 @@ function draw(){
  points.forEach((p,i)=>{
    const xx=left+i*step;
    const suppress=popMetric&&p.value<20;
-   const sy=bottom-(p.value/max)*(bottom-top);
+   const plottedValue=popMetric?Math.round(p.value/10)*10:p.value;
+   const sy=bottom-(plottedValue/max)*(bottom-top);
    const gust=wind&&Number.isFinite(p.gust)?Math.max(p.value,p.gust):p.value;
    const gy=bottom-(gust/max)*(bottom-top);
    if(!suppress){x.fillStyle=blue;x.fillRect(xx-barW/2,sy,barW,bottom-sy);
@@ -59,7 +60,7 @@ function draw(){
    x.textAlign='center';x.fillStyle=navy;x.font='900 35px Raleway, Arial';
    const shown=popMetric?Math.round(p.value/10)*10:Math.round(wind&&Number.isFinite(p.gust)?gust:p.value);
    x.fillText(popMetric?shown+'%':String(shown),xx,Math.max(top+29,gy-12));}
-   if(!suppress&&wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}}
+   if(!suppress&&wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
    x.fillStyle=navy;x.font='800 28px Raleway, Arial';
    if(isSevenDay){
      x.fillStyle=navy;x.font='900 27px Raleway, Arial';
