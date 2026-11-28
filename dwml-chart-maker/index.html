@@ -23,29 +23,29 @@ function draw(){
  const navy='#071B33',blue='#0869C9',blue2='#1687E8',gold='#FFBD32',pale='#8CCDF4',white='#FFFFFF';
  x.fillStyle=navy;x.fillRect(0,0,W,H);
  // One dominant, editable headline — no stacked brand masthead.
- x.textAlign='left';x.fillStyle=white;x.font='900 66px Raleway, Arial';
+ x.textAlign='left';x.fillStyle=white;x.font='900 79px Raleway, Arial';
  const headline=($('title').value||$('metric').selectedOptions[0].text).toUpperCase();
  let title=headline;
  while(x.measureText(title).width>900&&title.length>8){title=title.slice(0,-1)}
  x.fillText(title,64,112);
- x.fillStyle=gold;x.font='700 28px Raleway, Arial';
+ x.fillStyle=gold;x.font='700 34px Raleway, Arial';
  x.fillText(($('place').value||'FORECAST LOCATION').toUpperCase(),66,163);
- x.fillStyle=pale;x.font='600 21px Raleway, Arial';x.fillText($('coords').value,66,196);
+ x.fillStyle=pale;x.font='600 25px Raleway, Arial';x.fillText($('coords').value,66,196);
  // Main white chart panel.
  x.fillStyle=white;x.fillRect(64,228,952,780);
- x.fillStyle=navy;x.font='800 27px Raleway, Arial';
+ x.fillStyle=navy;x.font='800 32px Raleway, Arial';
  x.fillText(($('metric').selectedOptions[0].text+' · '+$('period').selectedOptions[0].text).toUpperCase(),88,274);
  const wind=$('metric').value==='wind';
  if(wind){
-   x.fillStyle=blue;x.fillRect(640,253,20,20);x.fillStyle=navy;x.font='700 21px Raleway, Arial';x.fillText('SUSTAINED',670,271);
+   x.fillStyle=blue;x.fillRect(640,253,20,20);x.fillStyle=navy;x.font='700 25px Raleway, Arial';x.fillText('SUSTAINED',670,271);
    x.fillStyle=gold;x.fillRect(830,253,20,20);x.fillStyle=navy;x.fillText('GUSTS',860,271);
  }
  if(!points.length){
-   x.fillStyle=navy;x.font='700 28px Raleway, Arial';x.fillText('LOAD AN NWS DIGITAL FORECAST TO BEGIN',88,600);return;
+   x.fillStyle=navy;x.font='700 34px Raleway, Arial';x.fillText('LOAD AN NWS DIGITAL FORECAST TO BEGIN',88,600);return;
  }
  const vals=points.flatMap(p=>wind?[p.value,p.gust??p.value]:[p.value]).filter(Number.isFinite);
  const max=Math.max(1,...vals)*1.22,min=0;
- const left=132,right=950,top=350,bottom=805,step=(right-left)/7,barW=78;
+ const left=132,right=950,top=350,bottom=805,step=(right-left)/7,barW=94;
  x.strokeStyle='#D8E2EC';x.lineWidth=2;
  for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;x.beginPath();x.moveTo(94,y);x.lineTo(976,y);x.stroke()}
  points.forEach((p,i)=>{
@@ -55,17 +55,17 @@ function draw(){
    const gy=bottom-(gust/max)*(bottom-top);
    x.fillStyle=blue;x.fillRect(xx-barW/2,sy,barW,bottom-sy);
    if(wind&&gust>p.value){x.fillStyle=gold;x.fillRect(xx-barW/2,gy,barW,sy-gy)}
-   x.textAlign='center';x.fillStyle=navy;x.font='900 29px Raleway, Arial';
+   x.textAlign='center';x.fillStyle=navy;x.font='900 35px Raleway, Arial';
    x.fillText(String(Math.round(wind&&Number.isFinite(p.gust)?gust:p.value)),xx,Math.max(top+29,gy-12));
-   if(wind&&gust>p.value){x.fillStyle=white;x.font='800 22px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
-   x.fillStyle=navy;x.font='800 23px Raleway, Arial';
+   if(wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
+   x.fillStyle=navy;x.font='800 28px Raleway, Arial';
    x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,850);
-   x.fillStyle=blue;x.font='800 20px Raleway, Arial';
+   x.fillStyle=blue;x.font='800 24px Raleway, Arial';
    x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,882);
  });
  // Day-band and source footer inside the chart panel.
  x.fillStyle=navy;x.fillRect(88,906,904,48);
- x.fillStyle=white;x.textAlign='center';x.font='800 22px Raleway, Arial';
+ x.fillStyle=white;x.textAlign='center';x.font='800 26px Raleway, Arial';
  const dayGroups=[];points.forEach((p,i)=>{const d=p.time.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase();if(!dayGroups.length||dayGroups[dayGroups.length-1].day!==d)dayGroups.push({day:d,start:i,end:i}) ;else dayGroups[dayGroups.length-1].end=i});
  dayGroups.forEach(g=>{const a=88+(g.start/8)*904,b=88+((g.end+1)/8)*904;x.fillStyle=navy;x.fillRect(a,906,b-a-3,48);x.fillStyle=white;x.fillText(g.day,(a+b)/2,938)});
  // Three compact insight cards, calculated from displayed samples.
@@ -84,9 +84,9 @@ function draw(){
    {label:'LOWEST',value:String(Math.round(Math.min(...valsMain))),sub:$('metric').selectedOptions[0].text},
    {label:'AVERAGE',value:String(Math.round(avg)),sub:'Across selected samples'}
  ];
- metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 21px Raleway, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 43px Raleway, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 19px Raleway, Arial';x.fillText(m.sub,bx+20,cardY+148)});
- x.textAlign='left';x.fillStyle=pale;x.font='600 18px Raleway, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
- x.textAlign='right';x.fillStyle=white;x.font='800 20px Raleway, Arial';x.fillText('WEATHERPASSPORT',1012,1310);
+ metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 25px Raleway, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 52px Raleway, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 23px Raleway, Arial';x.fillText(m.sub,bx+20,cardY+148)});
+ x.textAlign='left';x.fillStyle=pale;x.font='600 22px Raleway, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
+ x.textAlign='right';x.fillStyle=white;x.font='800 24px Raleway, Arial';x.fillText('WEATHERPASSPORT',1012,1310);
 }
 function redraw(){if(!data)throw Error('Load a forecast first');let m=$('metric').value,arr=data.series[m]||[];if(!arr.length)throw Error('This feed does not include '+m+'.');let now=Date.now(),end=now+Number($('period').value)*3600000;arr=arr.filter(p=>p.time>=now&&p.time<=end&&Number.isFinite(p.value));if(arr.length<2)throw Error('Not enough forecast samples in this window.');let gust=data.series.gust||[];points=Array.from({length:8},(_,i)=>{let p=arr[Math.round(i*(arr.length-1)/7)];let g=gust.find(q=>+q.time===+p.time);return {...p,gust:g?.value}});draw()}
 async function loadXml(xml){data=parse(xml);$('place').value=data.area;$('coords').value=data.lat&&data.lon?data.lat+', '+data.lon:'';redraw();$('status').textContent='Loaded '+data.area+'.'}
