@@ -45,7 +45,7 @@ function draw(){
  }
  const vals=points.flatMap(p=>wind?[p.value,p.gust??p.value]:[p.value]).filter(Number.isFinite);
  const max=Math.max(1,...vals)*1.22,min=0;
- const left=132,right=950,top=350,bottom=805,step=(right-left)/7,barW=94;
+ const isSevenDay=Number($('period').value)===168; const left=132,right=950,top=350,bottom=805,step=(right-left)/7,barW=94;
  x.strokeStyle='#D8E2EC';x.lineWidth=2;
  for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;x.beginPath();x.moveTo(94,y);x.lineTo(976,y);x.stroke()}
  points.forEach((p,i)=>{
@@ -59,15 +59,17 @@ function draw(){
    x.fillText(String(Math.round(wind&&Number.isFinite(p.gust)?gust:p.value)),xx,Math.max(top+29,gy-12));
    if(wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
    x.fillStyle=navy;x.font='800 28px Raleway, Arial';
-   x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,850);
-   x.fillStyle=blue;x.font='800 24px Raleway, Arial';
-   x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,882);
+   if(isSevenDay){
+     x.fillStyle=navy;x.font='900 27px Raleway, Arial';
+     x.fillText(p.time.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),xx,856);
+   }else{
+     x.fillStyle=navy;x.font='800 23px Raleway, Arial';
+     x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,850);
+     x.fillStyle=blue;x.font='900 29px Raleway, Arial';
+     x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,888);
+   }
  });
- // Day-band and source footer inside the chart panel.
- x.fillStyle=navy;x.fillRect(88,906,904,48);
- x.fillStyle=white;x.textAlign='center';x.font='800 26px Raleway, Arial';
- const dayGroups=[];points.forEach((p,i)=>{const d=p.time.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase();if(!dayGroups.length||dayGroups[dayGroups.length-1].day!==d)dayGroups.push({day:d,start:i,end:i}) ;else dayGroups[dayGroups.length-1].end=i});
- dayGroups.forEach(g=>{const a=88+(g.start/8)*904,b=88+((g.end+1)/8)*904;x.fillStyle=navy;x.fillRect(a,906,b-a-3,48);x.fillStyle=white;x.fillText(g.day,(a+b)/2,938)});
+ // No weekday ribbon: keep the chart clean and let labels carry the day information.
  // Three compact insight cards, calculated from displayed samples.
  const cardY=1034,cardH=230,cardW=296,gap=16,cardX=[64,392,720];
  const fmt=v=>Math.round(v)+' mph';
