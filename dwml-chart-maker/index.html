@@ -42,7 +42,7 @@ function draw(){
  }
  const vals=points.flatMap(p=>wind?[p.value,p.gust??p.value]:[p.value]).filter(Number.isFinite);
  const popMetric=$('metric').value==='pop';const visibleVals=popMetric?vals.filter(v=>v>=20):vals;const max=snowConditionsMetric?110:Math.max(1,...visibleVals)*1.22,min=0;
- const isSevenDay=Number($('period').value)===168; const left=112,right=958,top=350,bottom=805,plotWidth=right-left,step=plotWidth/points.length,barW=Math.min(94,step*.62);
+ const isSevenDay=Number($('period').value)===168; const left=112,right=958,top=380,bottom=805,plotWidth=right-left,step=plotWidth/points.length,barW=popMetric?Math.min(56,step*.42):Math.min(94,step*.62);const labelRects=[];
  x.strokeStyle='#D8E2EC';x.lineWidth=2;
  for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;x.beginPath();x.moveTo(94,y);x.lineTo(976,y);x.stroke()}
  points.forEach((p,i)=>{
@@ -57,9 +57,9 @@ function draw(){
    x.textAlign='center';x.fillStyle=navy;
    const shown=popMetric?Math.round(p.value/10)*10:Math.round(wind&&Number.isFinite(p.gust)?gust:p.value);
    const inchUnit=(p.unit||'in').toLowerCase();const inchMark=(inchUnit==='in'||inchUnit==='inch'||inchUnit==='inches')?'″':' '+(p.unit||'');const valueLabel=snowConditionsMetric?(p.detail||'SNOW').toUpperCase():popMetric?shown+'%':(rainMetric||$('metric').value==='snow')?Number(p.value).toFixed(2)+inchMark:String(shown);
-   let valueSize=(rainMetric||snowConditionsMetric)?22:popMetric?31:35;x.font=`900 ${valueSize}px Montserrat, Arial`;
-   while(x.measureText(valueLabel).width>step-12&&valueSize>14){valueSize-=1;x.font=`900 ${valueSize}px Montserrat, Arial`}
-   const labelGap=popMetric?58:38;x.fillText(valueLabel,xx,Math.max(top+42,gy-labelGap));}
+   let valueSize=(rainMetric||snowConditionsMetric)?22:popMetric?29:35;x.font=`900 ${valueSize}px Montserrat, Arial`;
+   const maxLabelWidth=step*.78;while(x.measureText(valueLabel).width>maxLabelWidth&&valueSize>14){valueSize-=1;x.font=`900 ${valueSize}px Montserrat, Arial`}
+   let labelY=gy-22;const labelWidth=x.measureText(valueLabel).width+10;let overlaps=true;while(overlaps&&labelY>top-34){overlaps=labelRects.some(r=>Math.abs(r.y-labelY)<valueSize+7&&Math.abs(r.x-xx)<(r.width+labelWidth)/2);if(overlaps)labelY-=valueSize+9;}labelY=Math.max(top-30,labelY);labelRects.push({x:xx,y:labelY,width:labelWidth});x.fillText(valueLabel,xx,labelY);}
    if(!suppress&&wind&&gust>p.value){x.fillStyle=white;x.font='800 26px Montserrat, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
    x.fillStyle=navy;x.font='800 28px Montserrat, Arial';
    if(isSevenDay){
