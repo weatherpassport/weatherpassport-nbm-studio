@@ -75,7 +75,7 @@ function draw(){
  // No weekday ribbon: keep the chart clean and let labels carry the day information.
  // Two wide insight cards; omit averages and totals to keep the graphic uncluttered.
  const cardY=1034,cardH=230,cardW=468,gap=16,cardX=[64,548];
- const snowMetric=$('metric').value==='snow';const rainSummaryMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainSummaryMetric)?(points.find(p=>p.unit)?.unit||'in'):popUnit?'%':'';const compactUnits=(snowMetric||rainSummaryMetric)?((units==='inches'||units==='inch'||units==='in')?'″':units):units;const fmt=v=>(rainSummaryMetric||snowMetric?Number(v).toFixed(2):popUnit?Math.round(v/10)*10:Math.round(v*10)/10)+(snowMetric||rainSummaryMetric?compactUnits:popUnit?'%':' mph');
+ const snowMetric=$('metric').value==='snow';const rainSummaryMetric=$('metric').value==='rain';const popUnit=$('metric').value==='pop';const units=(snowMetric||rainSummaryMetric)?(points.find(p=>p.unit)?.unit||'in'):popUnit?'%':'';const compactUnits=(snowMetric||rainSummaryMetric)?((units==='inches'||units==='inch'||units==='in')?'″':units):units;const metricKey=$('metric').value;const suffix=snowMetric||rainSummaryMetric?compactUnits:popUnit?'%':metricKey==='wind'?' mph':metricKey==='temperature'||metricKey==='dew'||metricKey==='chill'?'°F':metricKey==='humidity'?'%':'';const fmt=v=>(rainSummaryMetric||snowMetric?Number(v).toFixed(2):popUnit?Math.round(v/10)*10:Math.round(v*10)/10)+suffix;
  const valsMain=points.map(p=>p.value).filter(Number.isFinite);
  const gustVals=points.map(p=>Number.isFinite(p.gust)?p.gust:p.value).filter(Number.isFinite);
  const peak=Math.max(...gustVals),peakIndex=gustVals.indexOf(peak),peakTime=points[peakIndex]?.time;
