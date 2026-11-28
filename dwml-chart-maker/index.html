@@ -19,46 +19,74 @@ const lname=e=>e.localName||e.nodeName.split(':').pop(), descendants=(e,n)=>[...
 function parse(xml){let doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw Error('Invalid XML');let layouts={};for(let tl of descendants(doc,'time-layout')){let k=txt([...tl.children].find(x=>lname(x)==='layout-key'));layouts[k]=[...tl.children].filter(x=>lname(x)==='start-valid-time').map(x=>new Date(txt(x)))}let params=descendants(doc,'parameters')[0]||doc,series={};for(let n of descendants(params,'temperature')){let t=n.getAttribute('type'),k=t==='hourly'?'temperature':t==='dew point'?'dew':t==='wind chill'?'chill':null;if(k)series[k]=vals(n,layouts)}for(let n of descendants(params,'probability-of-precipitation'))series.pop=vals(n,layouts);for(let n of descendants(params,'relative-humidity'))series.humidity=vals(n,layouts);for(let n of descendants(params,'wind-speed')){let t=n.getAttribute('type'),k=t==='gust'?'gust':'wind';series[k]=vals(n,layouts,n.getAttribute('units'))}let area=txt(descendants(doc,'area-description')[0])||'Forecast location';let lat=descendants(doc,'point')[0]?.getAttribute('latitude')||'',lon=descendants(doc,'point')[0]?.getAttribute('longitude')||'';return {series,area,lat,lon}}
 function vals(n,layouts,unit=''){let times=layouts[n.getAttribute('time-layout')]||[],v=descendants(n,'value').map(x=>txt(x)===''?null:Number(txt(x)));return times.map((time,i)=>({time,value:v[i]??null,unit:n.getAttribute('units')||unit}))}
 function draw(){
-let c=$('chart'),x=c.getContext('2d'),W=1080,H=1350;
-x.fillStyle='#071B33';x.fillRect(0,0,W,H);
-x.textAlign='left';x.fillStyle='#fff';x.font='800 48px Raleway, Arial';x.fillText('WEATHERPASSPORT',88,92);
-x.fillStyle='#8CCDF4';x.font='600 27px Raleway, Arial';x.fillText('TRAVEL WEATHER INSIGHTS',90,132);
-x.fillStyle='#FFBD32';x.font='800 42px Raleway, Arial';x.fillText(($('place').value||'FORECAST LOCATION').toUpperCase(),88,218);
-x.fillStyle='#8CCDF4';x.font='600 25px Raleway, Arial';x.fillText($('coords').value,88,258);
-x.fillStyle='#fff';x.font='800 34px Raleway, Arial';x.fillText(($('title').value||$('metric').selectedOptions[0].text).toUpperCase(),88,340);
-if(!points.length){x.fillStyle='#fff';x.font='600 30px Raleway, Arial';x.fillText('LOAD AN NWS DIGITAL FORECAST TO BEGIN',88,650);return}
-const wind=$('metric').value==='wind';
-const vals=points.flatMap(p=>wind?[p.value,p.gust??p.value]:[p.value]).filter(Number.isFinite);
-const max=Math.max(1,...vals)*1.14,min=0;
-const left=125,right=955,top=420,bottom=1010,step=(right-left)/7,barW=76;
-x.strokeStyle='#31506d';x.lineWidth=2;
-for(let i=0;i<5;i++){let y=top+(bottom-top)*i/4;x.beginPath();x.moveTo(88,y);x.lineTo(992,y);x.stroke()}
-points.forEach((p,i)=>{
- const xx=left+i*step;
- const baseY=bottom;
- const sustainedY=bottom-(p.value/max)*(bottom-top);
- const total=wind&&Number.isFinite(p.gust)?Math.max(p.value,p.gust):p.value;
- const totalY=bottom-(total/max)*(bottom-top);
- x.fillStyle=wind?'#1687E8':'#1687E8';
- x.fillRect(xx-barW/2,sustainedY,barW,bottom-sustainedY);
- if(wind&&Number.isFinite(p.gust)&&p.gust>p.value){
-   x.fillStyle='#FFBD32';x.fillRect(xx-barW/2,totalY,barW,sustainedY-totalY);
+ const c=$('chart'),x=c.getContext('2d'),W=1080,H=1350;
+ const navy='#071B33',blue='#0869C9',blue2='#1687E8',gold='#FFBD32',pale='#8CCDF4',white='#FFFFFF';
+ x.fillStyle=navy;x.fillRect(0,0,W,H);
+ // One dominant, editable headline — no stacked brand masthead.
+ x.textAlign='left';x.fillStyle=white;x.font='900 66px Raleway, Arial';
+ const headline=($('title').value||$('metric').selectedOptions[0].text).toUpperCase();
+ let title=headline;
+ while(x.measureText(title).width>900&&title.length>8){title=title.slice(0,-1)}
+ x.fillText(title,64,112);
+ x.fillStyle=gold;x.font='700 28px Raleway, Arial';
+ x.fillText(($('place').value||'FORECAST LOCATION').toUpperCase(),66,163);
+ x.fillStyle=pale;x.font='600 21px Raleway, Arial';x.fillText($('coords').value,66,196);
+ // Main white chart panel.
+ x.fillStyle=white;x.fillRect(64,228,952,780);
+ x.fillStyle=navy;x.font='800 27px Raleway, Arial';
+ x.fillText(($('metric').selectedOptions[0].text+' · '+$('period').selectedOptions[0].text).toUpperCase(),88,274);
+ const wind=$('metric').value==='wind';
+ if(wind){
+   x.fillStyle=blue;x.fillRect(640,253,20,20);x.fillStyle=navy;x.font='700 21px Raleway, Arial';x.fillText('SUSTAINED',670,271);
+   x.fillStyle=gold;x.fillRect(830,253,20,20);x.fillStyle=navy;x.fillText('GUSTS',860,271);
  }
- x.textAlign='center';x.fillStyle='#fff';x.font='800 30px Raleway, Arial';
- const labelY=Math.max(top+35,totalY-18);
- x.fillText(String(Math.round(p.value)),xx,wind&&p.gust>p.value?Math.max(sustainedY+34,totalY+36):labelY);
- if(wind&&Number.isFinite(p.gust)&&p.gust>p.value){
-   x.fillStyle='#071B33';x.font='800 25px Raleway, Arial';
-   x.fillText(String(Math.round(p.gust)),xx,Math.max(top+30,totalY+34));
+ if(!points.length){
+   x.fillStyle=navy;x.font='700 28px Raleway, Arial';x.fillText('LOAD AN NWS DIGITAL FORECAST TO BEGIN',88,600);return;
  }
- x.fillStyle='#fff';x.font='800 26px Raleway, Arial';
- x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,1060);
- x.fillStyle='#FFBD32';x.font='700 25px Raleway, Arial';
- x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,1100);
-});
-x.textAlign='left';x.fillStyle='#8CCDF4';x.font='600 23px Raleway, Arial';
-x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',88,1220);
-x.fillStyle='#fff';x.font='800 27px Raleway, Arial';x.fillText('WEATHERPASSPORT',W-365,1300);
+ const vals=points.flatMap(p=>wind?[p.value,p.gust??p.value]:[p.value]).filter(Number.isFinite);
+ const max=Math.max(1,...vals)*1.22,min=0;
+ const left=132,right=950,top=350,bottom=805,step=(right-left)/7,barW=78;
+ x.strokeStyle='#D8E2EC';x.lineWidth=2;
+ for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;x.beginPath();x.moveTo(94,y);x.lineTo(976,y);x.stroke()}
+ points.forEach((p,i)=>{
+   const xx=left+i*step;
+   const sy=bottom-(p.value/max)*(bottom-top);
+   const gust=wind&&Number.isFinite(p.gust)?Math.max(p.value,p.gust):p.value;
+   const gy=bottom-(gust/max)*(bottom-top);
+   x.fillStyle=blue;x.fillRect(xx-barW/2,sy,barW,bottom-sy);
+   if(wind&&gust>p.value){x.fillStyle=gold;x.fillRect(xx-barW/2,gy,barW,sy-gy)}
+   x.textAlign='center';x.fillStyle=navy;x.font='900 29px Raleway, Arial';
+   x.fillText(String(Math.round(wind&&Number.isFinite(p.gust)?gust:p.value)),xx,Math.max(top+29,gy-12));
+   if(wind&&gust>p.value){x.fillStyle=white;x.font='800 22px Raleway, Arial';x.fillText(String(Math.round(p.value)),xx,Math.min(bottom-12,sy+30))}
+   x.fillStyle=navy;x.font='800 23px Raleway, Arial';
+   x.fillText(p.time.toLocaleTimeString('en-US',{hour:'numeric'}),xx,850);
+   x.fillStyle=blue;x.font='800 20px Raleway, Arial';
+   x.fillText(p.time.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),xx,882);
+ });
+ // Day-band and source footer inside the chart panel.
+ x.fillStyle=navy;x.fillRect(88,906,904,48);
+ x.fillStyle=white;x.textAlign='center';x.font='800 22px Raleway, Arial';
+ const dayGroups=[];points.forEach((p,i)=>{const d=p.time.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase();if(!dayGroups.length||dayGroups[dayGroups.length-1].day!==d)dayGroups.push({day:d,start:i,end:i}) ;else dayGroups[dayGroups.length-1].end=i});
+ dayGroups.forEach(g=>{const a=88+(g.start/8)*904,b=88+((g.end+1)/8)*904;x.fillStyle=navy;x.fillRect(a,906,b-a-3,48);x.fillStyle=white;x.fillText(g.day,(a+b)/2,938)});
+ // Three compact insight cards, calculated from displayed samples.
+ const cardY=1034,cardH=230,cardW=296,gap=16,cardX=[64,392,720];
+ const fmt=v=>Math.round(v)+' mph';
+ const valsMain=points.map(p=>p.value).filter(Number.isFinite);
+ const gustVals=points.map(p=>Number.isFinite(p.gust)?p.gust:p.value).filter(Number.isFinite);
+ const peak=Math.max(...gustVals),peakIndex=gustVals.indexOf(peak),peakTime=points[peakIndex]?.time;
+ const avg=valsMain.reduce((a,b)=>a+b,0)/Math.max(1,valsMain.length);
+ const metrics=wind?[
+   {label:'PEAK GUST',value:fmt(peak),sub:peakTime?'Around '+peakTime.toLocaleTimeString('en-US',{hour:'numeric'}):'Highest forecast gust'},
+   {label:'SUSTAINED WIND',value:fmt(Math.max(...valsMain)),sub:'Highest sustained wind'},
+   {label:'AVERAGE WIND',value:fmt(avg),sub:'Across selected samples'}
+ ]:[
+   {label:'HIGHEST',value:String(Math.round(Math.max(...valsMain))),sub:$('metric').selectedOptions[0].text},
+   {label:'LOWEST',value:String(Math.round(Math.min(...valsMain))),sub:$('metric').selectedOptions[0].text},
+   {label:'AVERAGE',value:String(Math.round(avg)),sub:'Across selected samples'}
+ ];
+ metrics.forEach((m,i)=>{const bx=cardX[i];x.fillStyle=white;x.fillRect(bx,cardY,cardW,cardH);x.fillStyle=blue;x.font='800 21px Raleway, Arial';x.textAlign='left';x.fillText(m.label,bx+20,cardY+42);x.fillStyle=navy;x.font='900 43px Raleway, Arial';x.fillText(m.value,bx+20,cardY+105);x.fillStyle=navy;x.font='600 19px Raleway, Arial';x.fillText(m.sub,bx+20,cardY+148)});
+ x.textAlign='left';x.fillStyle=pale;x.font='600 18px Raleway, Arial';x.fillText('SOURCE: NATIONAL WEATHER SERVICE · DIGITAL FORECAST',66,1310);
+ x.textAlign='right';x.fillStyle=white;x.font='800 20px Raleway, Arial';x.fillText('WEATHERPASSPORT',1012,1310);
 }
 function redraw(){if(!data)throw Error('Load a forecast first');let m=$('metric').value,arr=data.series[m]||[];if(!arr.length)throw Error('This feed does not include '+m+'.');let now=Date.now(),end=now+Number($('period').value)*3600000;arr=arr.filter(p=>p.time>=now&&p.time<=end&&Number.isFinite(p.value));if(arr.length<2)throw Error('Not enough forecast samples in this window.');let gust=data.series.gust||[];points=Array.from({length:8},(_,i)=>{let p=arr[Math.round(i*(arr.length-1)/7)];let g=gust.find(q=>+q.time===+p.time);return {...p,gust:g?.value}});draw()}
 async function loadXml(xml){data=parse(xml);$('place').value=data.area;$('coords').value=data.lat&&data.lon?data.lat+', '+data.lon:'';redraw();$('status').textContent='Loaded '+data.area+'.'}
