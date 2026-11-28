@@ -27,7 +27,7 @@ function draw(){
  let headlineSize=79;x.font=`900 ${headlineSize}px Montserrat, Arial`;
  while(x.measureText(headline).width>950&&headlineSize>42){headlineSize-=2;x.font=`900 ${headlineSize}px Montserrat, Arial`}
  x.fillText(headline,64,112);
- x.fillStyle=gold;const locationLabel='FORECAST LOCATION: '+($('place').value||'CITY, STATE OR LOCATION').toUpperCase();let locationSize=34;x.font=`700 ${locationSize}px Montserrat, Arial`;while(x.measureText(locationLabel).width>950&&locationSize>22){locationSize--;x.font=`700 ${locationSize}px Montserrat, Arial`}x.fillText(locationLabel,66,163);
+ x.fillStyle=gold;const locationLabel=($('place').value||'CITY, STATE OR LOCATION').toUpperCase();let locationSize=46;x.font=`800 ${locationSize}px Montserrat, Arial`;while(x.measureText(locationLabel).width>950&&locationSize>28){locationSize--;x.font=`800 ${locationSize}px Montserrat, Arial`}x.fillText(locationLabel,66,166);
  // Main white chart panel.
  x.fillStyle=white;x.fillRect(64,228,952,780);
  x.fillStyle=navy;x.font='800 32px Montserrat, Arial';
